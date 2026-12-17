@@ -1,0 +1,113 @@
+{
+  "id": "deepseek-free",
+  "name": "DeepSeek · 大肥鱼",
+  "author": "本地导入",
+  "version": "1.0.0",
+  "description": "一键导入的 Live2D 模型",
+  "default_mode": "full",
+  "slots": {
+    "full": {
+      "engine": "live2d",
+      "scale": 1.0,
+      "model_url": "DeepSeek/大肥鱼.model3.json",
+      "bongocat": false,
+      "bongocat_type": "none",
+      "extra_expressions": [
+        {
+          "name": "体型1",
+          "file": "DeepSeek/Exp3/体型1.exp3.json"
+        },
+        {
+          "name": "体型2",
+          "file": "DeepSeek/Exp3/体型2.exp3.json"
+        },
+        {
+          "name": "兔牙",
+          "file": "DeepSeek/Exp3/兔牙.exp3.json"
+        },
+        {
+          "name": "前倾",
+          "file": "DeepSeek/Exp3/前倾.exp3.json"
+        },
+        {
+          "name": "加载",
+          "file": "DeepSeek/Exp3/加载.exp3.json"
+        },
+        {
+          "name": "单片眼镜",
+          "file": "DeepSeek/Exp3/单片眼镜.exp3.json"
+        },
+        {
+          "name": "圈圈眼",
+          "file": "DeepSeek/Exp3/圈圈眼.exp3.json"
+        },
+        {
+          "name": "尾巴开关",
+          "file": "DeepSeek/Exp3/尾巴开关.exp3.json"
+        },
+        {
+          "name": "屑屑眼",
+          "file": "DeepSeek/Exp3/屑屑眼.exp3.json"
+        },
+        {
+          "name": "流冷汗",
+          "file": "DeepSeek/Exp3/流冷汗.exp3.json"
+        },
+        {
+          "name": "流泪",
+          "file": "DeepSeek/Exp3/流泪.exp3.json"
+        },
+        {
+          "name": "爱心眼",
+          "file": "DeepSeek/Exp3/爱心眼.exp3.json"
+        },
+        {
+          "name": "竖食指关",
+          "file": "DeepSeek/Exp3/竖食指关.exp3.json"
+        },
+        {
+          "name": "竖食指开",
+          "file": "DeepSeek/Exp3/竖食指开.exp3.json"
+        },
+        {
+          "name": "胸口衣服",
+          "file": "DeepSeek/Exp3/胸口衣服.exp3.json"
+        },
+        {
+          "name": "脱鞋",
+          "file": "DeepSeek/Exp3/脱鞋.exp3.json"
+        },
+        {
+          "name": "脸红",
+          "file": "DeepSeek/Exp3/脸红.exp3.json"
+        },
+        {
+          "name": "裙子切换",
+          "file": "DeepSeek/Exp3/裙子切换.exp3.json"
+        },
+        {
+          "name": "钢盆",
+          "file": "DeepSeek/Exp3/钢盆.exp3.json"
+        },
+        {
+          "name": "黑框眼镜",
+          "file": "DeepSeek/Exp3/黑框眼镜.exp3.json"
+        },
+        {
+          "name": "黑脸",
+          "file": "DeepSeek/Exp3/黑脸.exp3.json"
+        },
+        {
+          "name": "默认体型",
+          "file": "DeepSeek/Exp3/默认体型.exp3.json"
+        },
+        {
+          "name": "＞＜",
+          "file": "DeepSeek/Exp3/＞＜.exp3.json"
+        }
+      ],
+      "idle_motion_url": "DeepSeek/Animation/IDLE.motion3.json",
+      "vtube_url": "DeepSeek/大肥鱼.vtube.json"
+    }
+  }
+}

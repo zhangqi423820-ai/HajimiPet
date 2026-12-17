@@ -1,0 +1,3055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>角色管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: transparent;
+      font-family: var(--pet-font, "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif);
+      color: var(--pet-text-color, #2e1852);
+    }
+    .wrap { width: 100%; height: 100%; padding: 8px 10px 10px 8px; display: flex; }
+    .panel {
+      width: 100%; height: 100%;
+      background: linear-gradient(162deg, #fffbfe 0%, #faf0ff 54%, #ffeef8 100%);
+      border: 2.5px solid #3d2466;
+      border-radius: 22px 24px 20px 23px / 23px 20px 24px 21px;
+      box-shadow: 4px 4.5px 0 rgba(61, 36, 102, 0.9), inset 0 1px 0 #ffffff;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* 顶部拖拽标题栏 */
+    .header {
+      padding: 11px 16px 9px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1.5px dashed rgba(124, 58, 237, 0.28);
+      -webkit-app-region: drag; flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; }
+    .header-title { font-size: 16px; font-weight: 700; color: var(--pet-text-color, #2e1852); }
+    .header-sub { font-size: 11.2px; color: #7c649c; }
+    .header-actions { display: flex; align-items: center; gap: 7px; -webkit-app-region: no-drag; }
+    .pill-btn {
+      height: 29px; padding: 0 13px; border-radius: 999px;
+      border: 1.8px solid #3d2466; background: #ffffff;
+      color: var(--pet-text-color, #2e1852); font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; flex-shrink: 0;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.72);
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .pill-btn:hover { background: #f5ebff; transform: translateY(-1px); }
+    .pill-btn.active, .pill-btn.primary {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important;
+      text-shadow: 0 1px 1.5px rgba(45, 16, 84, 0.45) !important;
+    }
+    .pill-btn.danger:hover { background: #ffe4e6; color: #be123c; border-color: #be123c; }
+    .icon-close { width: 29px; padding: 0; justify-content: center; }
+
+    /* 上半区 Master：角色选择列表 */
+    .master-area {
+      padding: 10px 16px 10px;
+      border-bottom: 1.6px dashed rgba(124, 58, 237, 0.26);
+      background: rgba(255, 255, 255, 0.62);
+      display: flex; flex-direction: column; gap: 9px;
+      flex-shrink: 0;
+    }
+    .master-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .status-left { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5b3496; flex-wrap: wrap; }
+    .status-badge {
+      padding: 2px 10px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #f3e8ff; color: #4c1d95; font-size: 11.5px; font-weight: 700;
+    }
+    .status-badge.pink { background: #fce7f3; color: #9d174d; }
+
+    .role-strip {
+      display: flex; align-items: stretch; gap: 9px;
+      overflow-x: auto; padding-bottom: 3px;
+    }
+    .role-chip {
+      flex-shrink: 0; min-width: 148px; max-width: 210px;
+      padding: 8px 12px; border-radius: 14px;
+      border: 2px solid #3d2466; background: #ffffff;
+      text-align: left; cursor: pointer; font-family: inherit;
+      box-shadow: 2px 2.4px 0 rgba(61, 36, 102, 0.34);
+      transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.12s ease;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .role-chip:hover { background: #faf5ff; transform: translateY(-1px); }
+    .role-chip.selected {
+      background: linear-gradient(145deg, #f5ebff 0%, #ffeef8 100%);
+      border-color: #9333ea;
+      box-shadow: 2.5px 3.2px 0 rgba(147, 51, 234, 0.58);
+    }
+    .role-chip-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+    .role-chip-name {
+      font-size: 13.8px; font-weight: 700; color: var(--pet-text-color, #2e1852);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .live-dot {
+      padding: 1px 6px; border-radius: 999px; font-size: 9.8px; font-weight: 700;
+      background: linear-gradient(135deg, #9333ea, #db2777); color: #ffffff;
+      flex-shrink: 0; -webkit-text-stroke: 0px transparent !important; text-shadow: none !important;
+    }
+    .role-chip-sub {
+      font-size: 10.8px; color: #6b4e94;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .role-chip.add-chip {
+      min-width: 108px; align-items: center; justify-content: center;
+      border-style: dashed; background: rgba(255, 255, 255, 0.78);
+      color: #6d28d9; font-size: 12.5px; font-weight: 700;
+    }
+
+    /* 结构化模块切换栏 */
+    .mod-nav {
+      padding: 8px 16px 0;
+      display: flex; align-items: flex-end; justify-content: flex-start; gap: 8px;
+      flex-shrink: 0;
+    }
+    .mod-tabs { display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-top: 2px; }
+    .mod-tab {
+      height: 31px; padding: 0 11px; border-radius: 12px 12px 0 0;
+      border: 2px solid #3d2466; border-bottom: none;
+      background: rgba(255, 255, 255, 0.72);
+      color: #5b3496; font-family: inherit; font-size: 11.8px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; flex-shrink: 0;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .mod-tab:hover { background: #f5ebff; }
+    .mod-tab.active {
+      background: #ffffff; color: #3d2466;
+      box-shadow: 0 -2px 0 rgba(147, 51, 234, 0.25) inset;
+      position: relative; top: 2px; padding-bottom: 2px;
+      z-index: 2;
+    }
+    .mod-num {
+      width: 17px; height: 17px; border-radius: 999px;
+      border: 1.5px solid #3d2466; background: #f3e8ff; color: #5b21b6;
+      font-size: 10px; font-weight: 700; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mod-tab.active .mod-num {
+      background: linear-gradient(135deg, #9333ea, #db2777); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: none !important;
+    }
+
+    /* 下半区宽敞编辑舞台 */
+    .stage-wrap {
+      flex: 1; min-height: 0;
+      padding: 0 16px 14px;
+      display: flex; flex-direction: column;
+    }
+    .stage-card {
+      flex: 1; min-height: 0;
+      background: #ffffff;
+      border: 2px solid #3d2466; border-radius: 0 16px 16px 16px;
+      box-shadow: 2.5px 3px 0 rgba(61, 36, 102, 0.36);
+      padding: 15px 16px 14px;
+      display: flex; flex-direction: column; overflow: hidden;
+      contain: layout paint;
+      transform: translateZ(0);
+    }
+    .mod-pane {
+      display: none; flex: 1; min-height: 0;
+      flex-direction: column; gap: 10px; overflow-y: auto;
+      padding: 2px 4px 2px 0;
+      will-change: scroll-position;
+    }
+    .path-strip {
+      font-size: 11px; color: #7c649c;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: -2px;
+    }
+    .agents-profiles-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 11px;
+      border: 1.5px dashed rgba(124, 58, 237, 0.36);
+      background: #faf5ff;
+      flex-shrink: 0;
+    }
+    .agents-profiles-bar.show { display: flex; }
+    .agents-profile-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+    }
+    .agents-profile-chip {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(61, 36, 102, 0.55);
+      background: #ffffff;
+      color: #2e1852;
+      font-family: inherit;
+      font-size: 11.4px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .agents-profile-chip:hover { background: #f3e8ff; border-color: #7c3aed; }
+    .agents-profile-chip.active {
+      background: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 100%);
+      border-color: #9333ea;
+      color: #581c87;
+      box-shadow: 0 1px 4px rgba(147, 51, 234, 0.16);
+    }
+    .agents-profile-tag {
+      font-size: 9.8px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%);
+      color: #ffffff;
+      line-height: 1.25;
+    }
+    .agents-profile-ops {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* 项目说明书 Markdown 阅读预览区（默认展示，点编辑才切源码） */
+    .md-preview {
+      width: 100%;
+      flex: 1;
+      min-height: 200px;
+      border: 1.8px solid #3d2466;
+      border-radius: 11px;
+      background: #fdfaff;
+      color: #241142;
+      padding: 14px 16px;
+      overflow-y: auto;
+      line-height: 1.75;
+      font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      font-size: 13.2px;
+      user-select: text;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: none;
+    }
+    .md-preview h1 {
+      font-size: 17px; font-weight: 800; color: #3b1768;
+      margin: 0 0 10px; padding-bottom: 6px;
+      border-bottom: 1.5px solid rgba(124, 58, 237, 0.22);
+    }
+    .md-preview h2 {
+      font-size: 14.8px; font-weight: 800; color: #581c87;
+      margin: 14px 0 7px;
+    }
+    .md-preview h3, .md-preview h4 {
+      font-size: 13.5px; font-weight: 700; color: #6b21a8;
+      margin: 11px 0 5px;
+    }
+    .md-preview p { margin: 5px 0 8px; }
+    .md-preview blockquote {
+      margin: 8px 0 10px;
+      padding: 8px 12px;
+      border-left: 3px solid #9333ea;
+      background: rgba(147, 51, 234, 0.06);
+      border-radius: 0 8px 8px 0;
+      color: #3b2063;
+    }
+    .md-preview blockquote h2, .md-preview blockquote h3 {
+      margin-top: 2px;
+    }
+    .md-preview ul, .md-preview ol {
+      margin: 4px 0 9px;
+      padding-left: 20px;
+    }
+    .md-preview li { margin: 3px 0; }
+    .md-preview code {
+      font-family: Consolas, "Cascadia Mono", monospace;
+      font-size: 12px;
+      background: rgba(124, 58, 237, 0.1);
+      color: #5b21b6;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .md-preview pre {
+      margin: 8px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f5effd;
+      border: 1px solid rgba(124, 58, 237, 0.2);
+      overflow-x: auto;
+    }
+    .md-preview pre code {
+      background: transparent;
+      padding: 0;
+    }
+    .md-preview table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 10px;
+      font-size: 12.4px;
+      background: #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(124, 58, 237, 0.25);
+    }
+    .md-preview th, .md-preview td {
+      border: 1px solid rgba(124, 58, 237, 0.18);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.6;
+    }
+    .md-preview th {
+      background: #f5ebff;
+      color: #4c1d95;
+      font-weight: 700;
+    }
+    .md-preview hr {
+      border: none;
+      border-top: 1px dashed rgba(124, 58, 237, 0.28);
+      margin: 12px 0;
+    }
+    .md-preview-empty {
+      color: #8b74aa;
+      font-size: 12.6px;
+      padding: 18px 4px;
+    }
+    .mod-pane.active { display: flex; }
+
+    /* 自定义柔和细滚动条（杜绝原生 Windows 滚动条与 scrollbar-width: thin） */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(124, 58, 237, 0.5); }
+
+    .grid-3 { display: grid; grid-template-columns: 1.1fr 0.8fr 1.4fr; gap: 10px; flex-shrink: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.grow { flex: 1; min-height: 0; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field-label { font-size: 12.2px; font-weight: 700; color: #5b3496; }
+    .field-hint { font-size: 11px; color: #7c649c; }
+
+    .input, .select, .textarea {
+      width: 100%; border: 1.8px solid #3d2466; border-radius: 11px;
+      background: #fdfaff; color: #241142;
+      font-family: inherit; font-size: 13px; outline: none; user-select: text;
+      -webkit-text-stroke: 0px transparent; text-shadow: none;
+    }
+    .input, .select { height: 35px; padding: 0 11px; }
+    .textarea {
+      padding: 11px 13px; line-height: 1.68; resize: none;
+      flex: 1; min-height: 200px;
+      font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      font-size: 13.2px;
+      text-rendering: optimizeSpeed;
+      contain: layout paint;
+      transform: translateZ(0);
+    }
+    .input:focus, .select:focus {
+      border-color: #9333ea; background: #ffffff;
+    }
+    .textarea:focus {
+      border-color: #9333ea; background: #ffffff;
+    }
+
+    /* 主 Agent 开关面板 */
+    .agent-switches-box {
+      padding: 10px 12px; border-radius: 13px;
+      border: 1.6px dashed rgba(124, 58, 237, 0.42);
+      background: #faf5ff;
+      display: flex; flex-direction: column; gap: 9px;
+      flex-shrink: 0;
+    }
+    .switch-row-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .toggle-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px; border-radius: 10px;
+      border: 1.5px solid rgba(61, 36, 102, 0.65); background: #ffffff;
+      cursor: pointer; font-size: 11.6px; font-weight: 600; color: #2e1852;
+    }
+    .toggle-card input { width: 15px; height: 15px; accent-color: #9333ea; cursor: pointer; flex-shrink: 0; }
+    .tools-fold-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; padding: 2px 0;
+    }
+    .tools-grid {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      max-height: 112px; overflow-y: auto; padding-top: 2px;
+    }
+    .tools-grid.collapsed { display: none; }
+    .tool-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      border: 1.4px solid rgba(61, 36, 102, 0.65); background: #ffffff;
+      font-size: 11px; font-weight: 600; color: #2e1852; cursor: pointer;
+    }
+    .tool-chip input { width: 13px; height: 13px; accent-color: #9333ea; cursor: pointer; }
+    .backup-toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 9px; border-radius: 11px;
+      border: 1.5px dashed rgba(124, 58, 237, 0.35); background: #faf5ff;
+    }
+    .backup-row-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .backup-row-left input[type="checkbox"] { width: 15px; height: 15px; accent-color: #9333ea; cursor: pointer; flex-shrink: 0; }
+    .backup-row-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .mini-btn {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      border: 1.5px solid #3d2466; background: #ffffff;
+      color: #2e1852; font-family: inherit; font-size: 10.8px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center;
+    }
+    .mini-btn:hover { background: #f5ebff; }
+    .mini-btn.primary { background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff; }
+    .mini-btn.danger:hover { background: #ffe4e6; color: #be123c; border-color: #be123c; }
+
+    /* 模块 2：项目可见范围卡片 */
+    .scope-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; flex-shrink: 0; }
+    .scope-card {
+      padding: 11px 12px; border-radius: 13px;
+      border: 2px solid #3d2466; background: #fdfaff;
+      text-align: left; cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; gap: 4px;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .scope-card:hover { background: #f5ebff; transform: translateY(-1px); }
+    .scope-card.active {
+      background: linear-gradient(145deg, #f3e8ff 0%, #fce7f3 100%);
+      border-color: #9333ea; box-shadow: 2px 2.5px 0 rgba(147, 51, 234, 0.45);
+    }
+    .scope-card-title { font-size: 13px; font-weight: 700; color: #2e1852; }
+    .scope-card-desc { font-size: 11px; color: #6b4e94; line-height: 1.45; }
+
+    .whitelist-box {
+      padding: 11px 13px; border-radius: 13px;
+      border: 1.8px dashed rgba(124, 58, 237, 0.45); background: #faf5ff;
+      display: none; flex-direction: column; gap: 8px; flex: 1; min-height: 120px; overflow-y: auto;
+    }
+    .whitelist-box.show { display: flex; }
+    .check-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      border: 1.6px solid #3d2466; background: #ffffff;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .check-pill input { width: 14px; height: 14px; accent-color: #9333ea; cursor: pointer; }
+
+    /* 模块 4：左右分栏技能库工作台 */
+    .skills-split {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 255px 1fr; gap: 13px;
+    }
+    .skills-left {
+      display: flex; flex-direction: column; gap: 8px; min-height: 0;
+      border-right: 1.5px dashed rgba(124, 58, 237, 0.25);
+      padding-right: 11px;
+    }
+    .skills-right {
+      display: flex; flex-direction: column; gap: 9px; min-height: 0;
+    }
+    .skill-tab-row { display: flex; gap: 6px; }
+    .skill-tab-row .pill-btn { flex: 1; justify-content: center; height: 28px; padding: 0 8px; font-size: 11.5px; }
+    .skill-list {
+      flex: 1; min-height: 0; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 6px; padding-right: 2px;
+    }
+    .skill-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 9px; border-radius: 11px;
+      border: 1.6px solid rgba(61, 36, 102, 0.65); background: #fdfaff;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .skill-row:hover { background: #f5ebff; }
+    .skill-row.selected {
+      background: linear-gradient(145deg, #f3e8ff 0%, #fce7f3 100%);
+      border-color: #9333ea; box-shadow: 1.5px 2px 0 rgba(147, 51, 234, 0.4);
+    }
+    .skill-row input { width: 15px; height: 15px; accent-color: #9333ea; cursor: pointer; flex-shrink: 0; }
+    .skill-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .skill-name { font-size: 12.2px; font-weight: 700; color: #2e1852; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .skill-desc { font-size: 10.6px; color: #6b4e94; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .empty-box {
+      flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 20px; border: 1.6px dashed rgba(124, 58, 237, 0.35); border-radius: 13px;
+      color: #7c649c; font-size: 12.5px; line-height: 1.6; background: #fdfaff;
+    }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      padding: 6px 16px; border-radius: 999px;
+      background: #3d2466; color: #ffffff; font-size: 12.2px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 90;
+      -webkit-text-stroke: 0px transparent !important;
+    }
+    .toast.show { opacity: 1; }
+
+    /* 二次元手绘弹窗（确认修改 / 恢复默认与历史备份，零原生 alert/confirm） */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(46, 24, 82, 0.34);
+      display: none; align-items: center; justify-content: center; z-index: 80;
+      padding: 18px;
+    }
+    .modal-mask.show { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 82vh;
+      background: linear-gradient(162deg, #fffbfe 0%, #faf0ff 60%, #ffeef8 100%);
+      border: 2.5px solid #3d2466; border-radius: 18px;
+      box-shadow: 4px 5px 0 rgba(61, 36, 102, 0.9);
+      padding: 15px 16px; display: flex; flex-direction: column; gap: 11px;
+      overflow: hidden;
+    }
+    .modal-title { font-size: 15px; font-weight: 700; color: #2e1852; }
+    .modal-desc { font-size: 12.4px; color: #5b3496; line-height: 1.55; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+    .backup-list {
+      display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto; max-height: 240px; padding-right: 2px;
+    }
+    .backup-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 11px;
+      border: 1.6px solid rgba(61, 36, 102, 0.72); background: #ffffff;
+      font-size: 11.6px;
+    }
+    .dirty-pill {
+      display: none; padding: 1.5px 8px; border-radius: 999px;
+      border: 1.4px solid #b45309; background: #fef3c7; color: #92400e;
+      font-size: 10.6px; font-weight: 700;
+    }
+    .dirty-pill.show { display: inline-flex; }
+
+    /* 新建角色四层硬性框架提示条 */
+    .framework-guide-banner {
+      display: none; flex-direction: column; gap: 5px;
+      padding: 10px 13px; border-radius: 13px;
+      border: 1.8px solid #9333ea;
+      background: linear-gradient(135deg, #faf5ff 0%, #fff1f9 100%);
+      box-shadow: 2px 2.5px 0 rgba(147, 51, 234, 0.25);
+      color: #3d2466; font-size: 11.8px; line-height: 1.55;
+    }
+    .framework-guide-banner.show { display: flex; }
+    .framework-guide-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12.6px; font-weight: 800; color: #5b21b6;
+    }
+    .framework-guide-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px;
+      font-size: 11.4px; color: #4c2a85;
+    }
+    .trigger-badge {
+      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; border: 1.2px solid #3d2466; flex-shrink: 0;
+    }
+    .trigger-badge.always_on { background: #dcfce7; color: #166534; border-color: #166534; }
+    .trigger-badge.model_decision { background: #e0e7ff; color: #3730a3; border-color: #3730a3; }
+    .trigger-badge.glob { background: #fef3c7; color: #92400e; border-color: #92400e; }
+    .trigger-badge.manual { background: #f3e8ff; color: #6b21a8; border-color: #6b21a8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <!-- 顶部标题栏 -->
+      <div class="header">
+        <div class="header-left">
+          <svg style="width:19px;height:19px;" viewBox="0 0 24 24" fill="none">
+            <circle cx="10" cy="8.5" r="3.8" fill="#f9a8d4" stroke="#3d2466" stroke-width="2"/>
+            <path d="M3.5 19.5 C4.2 15.8 6.8 14 10 14 C13.2 14 15.8 15.8 16.5 19.5" fill="#e9d5ff" stroke="#3d2466" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18.5 4.5 C19.1 7.2 20.5 8.6 23.2 9.2 C20.5 9.8 19.1 11.2 18.5 13.9 C17.9 11.2 16.5 9.8 13.8 9.2 C16.5 8.6 17.9 7.2 18.5 4.5 Z" fill="#c084fc" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span class="header-title">角色管理</span>
+          <span class="header-sub">可拖动窗口边缘自由放大缩小</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-pin" class="pill-btn active">置顶</button>
+          <button id="btn-close" class="pill-btn icon-close" aria-label="关闭">
+            <svg style="width:13px;height:13px;" viewBox="0 0 16 16" fill="none">
+              <path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5" stroke="#3d2466" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zone 1 (Master): 顶部角色选择列表 + 一键切换 -->
+      <div class="master-area">
+        <div class="master-top">
+          <div class="status-left">
+            <span>当前生效角色：</span>
+            <span id="cur-char-badge" class="status-badge">哈基米</span>
+            <span id="cur-pers-wrap" style="display:none;align-items:center;gap:5px;">
+              <span>· 临时人格：</span>
+              <span id="cur-pers-badge" class="status-badge pink"></span>
+            </span>
+            <span id="role-id-tag" class="field-hint" style="margin-left:4px;"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span id="dirty-pill" class="dirty-pill">有未保存修改</span>
+            <button id="btn-switch-role" class="pill-btn primary">切换角色（独立上下文）</button>
+            <button id="btn-switch-persona" class="pill-btn">仅切人格（保留对话）</button>
+            <button id="btn-open-backups" class="pill-btn">备份与恢复</button>
+            <button id="btn-delete-role" class="pill-btn danger" style="display:none;">删除角色</button>
+            <button id="btn-save-role" class="pill-btn active">确认修改</button>
+          </div>
+        </div>
+        <div id="role-strip" class="role-strip"></div>
+      </div>
+
+      <!-- Zone 2 (Detail): 1 基础名片 + 4 层 AGY 结构化配置导航 -->
+      <div class="mod-nav">
+        <div class="mod-tabs">
+          <button type="button" class="mod-tab active" data-mod="identity"><span class="mod-num">1</span><span>名片与 AGENTS.md</span></button>
+          <button type="button" class="mod-tab" data-mod="project"><span class="mod-num">2</span><span>绑定项目与范围</span></button>
+          <button type="button" class="mod-tab" data-mod="agent"><span class="mod-num">3</span><span>配套主 Agent</span></button>
+          <button type="button" class="mod-tab" data-mod="rules"><span class="mod-num">4</span><span>双层规则库</span></button>
+          <button type="button" class="mod-tab" data-mod="skills"><span class="mod-num">5</span><span>双层技能库</span></button>
+        </div>
+      </div>
+
+      <!-- Zone 2 (Detail): 宽敞分模块编辑舞台 -->
+      <div class="stage-wrap">
+        <div class="stage-card">
+          <!-- 模块 1：基础名片 + 项目说明书（AGENTS.md） -->
+          <div id="pane-identity" class="mod-pane active">
+            <!-- 新建角色四层硬性框架提示 -->
+            <div id="new-role-framework-tip" class="framework-guide-banner">
+              <div class="framework-guide-title">
+                <svg style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9.5" fill="#f3e8ff" stroke="#3d2466" stroke-width="2"/>
+                  <path d="M12 7.5 V12.8" stroke="#3d2466" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="12" cy="16.5" r="1.2" fill="#3d2466"/>
+                </svg>
+                <span>新建角色满血配置提醒（硬性四层设计框架）</span>
+              </div>
+              <div>为确保桌宠功能达到满额状态，每个角色都应按以下四层相辅相成配齐（每层均自带自动防丢备份与一键回滚）：</div>
+              <div class="framework-guide-grid">
+                <div>1. <b>项目说明书（AGENTS.md）</b>：创建时自动在专属项目生成，定义项目内人设与工作流。</div>
+                <div>2. <b>配套主 Agent</b>：在「3 配套主 Agent」可选绑定全局主脑，与项目说明书双层强化。</div>
+                <div>3. <b>双层规则库（Rules）</b>：创建后在「4 双层规则库」补齐项目常驻规则与全局规则。</div>
+                <div>4. <b>双层技能库（Skills）</b>：创建后在「5 双层技能库」启停或新增项目/全局技能。</div>
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="field">
+                <label class="field-label">角色名字</label>
+                <input id="f-name" class="input" type="text" placeholder="如：哈基米、哈基米、文案搭档" />
+              </div>
+              <div class="field">
+                <label class="field-label">对你的称呼</label>
+                <input id="f-nick" class="input" type="text" placeholder="主人" />
+              </div>
+              <div class="field">
+                <label class="field-label">一句话简介</label>
+                <input id="f-tagline" class="input" type="text" placeholder="简短介绍她的分工或性格" />
+              </div>
+            </div>
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label">绑定默认皮肤预设</label>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="field-hint">切换角色时自动切皮肤（右键仍可临时换皮）</span>
+                  <button id="btn-save-identity" type="button" class="pill-btn" style="height:25px;font-size:11.2px;">保存基础名片</button>
+                </div>
+              </div>
+              <select id="f-bound-skin" class="select"></select>
+            </div>
+            <div class="field grow">
+              <div class="field-head">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  <label class="field-label" style="white-space:nowrap;">项目说明书（AGENTS.md）</label>
+                  <span id="prompt-len" class="field-hint" style="white-space:nowrap;">0 字</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <button id="btn-toggle-agents-edit" type="button" class="pill-btn" style="height:26px;padding:0 11px;font-size:11.5px;">编辑</button>
+                  <button id="btn-agents-md-backup" type="button" class="pill-btn" style="height:26px;padding:0 11px;font-size:11.5px;">备份记录</button>
+                  <button id="btn-save-agents-md" type="button" class="pill-btn primary" style="height:26px;padding:0 12px;font-size:11.5px;">保存 AGENTS.md</button>
+                </div>
+              </div>
+              <div id="agents-md-path" class="path-strip">与项目根目录 AGENTS.md 实时同步</div>
+              <div id="agents-profiles-bar" class="agents-profiles-bar">
+                <div id="agents-profile-list" class="agents-profile-list"></div>
+                <div class="agents-profile-ops">
+                  <button id="btn-agents-profile-new" type="button" class="mini-btn">+ 新建存档</button>
+                  <button id="btn-agents-profile-rename" type="button" class="mini-btn">重命名</button>
+                  <button id="btn-agents-profile-del" type="button" class="mini-btn danger">删除</button>
+                </div>
+              </div>
+              <div id="agents-md-preview" class="md-preview"></div>
+              <textarea id="f-prompt" class="textarea" style="display:none;" placeholder="直接编写并同步该项目根目录的 AGENTS.md：定义她的项目身份、说话语气、任务分工、工作流与边界（与全局主 Agent 相互独立、双层强化）..."></textarea>
+            </div>
+          </div>
+
+          <!-- 模块 2：绑定项目与范围 -->
+          <div id="pane-project" class="mod-pane">
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label">专属核心 AGY 项目（每张角色卡必绑 1 个）</label>
+                <span id="f-project-path" class="field-hint"></span>
+              </div>
+              <select id="f-project" class="select"></select>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label">项目可见范围权限</label>
+                <span class="field-hint">与右键「纯陪伴 / 只读 / 完全体」动作能力权限互不冲突</span>
+              </div>
+              <div class="scope-cards">
+                <button type="button" class="scope-card" data-scope="single">
+                  <span class="scope-card-title">仅看专属项目（默认）</span>
+                  <span class="scope-card-desc">严格隔离，只能访问当前角色卡绑定的专属项目目录。</span>
+                </button>
+                <button type="button" class="scope-card" data-scope="multi">
+                  <span class="scope-card-title">授权多个项目</span>
+                  <span class="scope-card-desc">除了专属项目外，仅能访问下方白名单里勾选的项目。</span>
+                </button>
+                <button type="button" class="scope-card" data-scope="global">
+                  <span class="scope-card-title">全局可见</span>
+                  <span class="scope-card-desc">开放全盘视角，可跨项目查看本机 AGY 里的全部项目。</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="whitelist-box" class="whitelist-box">
+              <div class="field-label">勾选额外开放给该角色的项目白名单：</div>
+              <div id="whitelist-checks" class="check-grid"></div>
+            </div>
+          </div>
+
+          <!-- 模块 3：配套 AGY 主 Agent -->
+          <div id="pane-agent" class="mod-pane">
+            <div class="field">
+              <div class="field-head">
+                <label class="field-label">当前角色挂载的 AGY 主 Agent（全局主脑）</label>
+                <span class="field-hint">与项目 AGENTS.md 各自独立、互不覆盖，叠加后可形成双层强化效果</span>
+              </div>
+              <select id="f-base-agent" class="select"></select>
+            </div>
+
+            <div id="agent-default-tip" class="empty-box">
+              当前角色使用「AGY 默认 Agent」作为底层大脑。<br/>
+              如需叠加专属主 Agent，请在上方下拉框切换，即可直接在这里宽敞编辑它的 .md 配置。
+            </div>
+
+            <div id="agent-editor-area" style="display:none;flex:1;min-height:0;flex-direction:column;gap:10px;">
+              <div class="field">
+                <label class="field-label">主 Agent 简介（同步写回 ~/.gemini/config/agents/*.md）</label>
+                <input id="ag-desc" class="input" type="text" />
+              </div>
+
+              <div class="agent-switches-box">
+                <div class="field-head">
+                  <span class="field-label">原文件能力开关（同步写回 YAML 头）</span>
+                  <span class="field-hint">修改后点下方「保存主 Agent 到 AGY」生效</span>
+                </div>
+                <div class="switch-row-grid">
+                  <label class="toggle-card"><span>继承全局 MCP</span><input id="ag-inherit-mcp" type="checkbox" /></label>
+                  <label class="toggle-card"><span>继承自定义配置</span><input id="ag-inherit-cust" type="checkbox" /></label>
+                  <label class="toggle-card"><span>允许作子 Agent</span><input id="ag-subagent" type="checkbox" /></label>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label class="field-hint" style="font-weight:700;color:#5b3496;">命令执行策略 (commandExecutionPolicy)</label>
+                    <select id="ag-cmd-policy" class="select" style="height:31px;font-size:12px;">
+                      <option value="eager">eager（积极自动执行）</option>
+                      <option value="auto">auto（智能判断）</option>
+                      <option value="ask">ask（执行前先询问）</option>
+                      <option value="deny">deny（禁止执行命令）</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-hint" style="font-weight:700;color:#5b3496;">底层模型策略 (model)</label>
+                    <select id="ag-model" class="select" style="height:31px;font-size:12px;">
+                      <option value="inherit">inherit（跟随当前默认模型）</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div id="ag-tools-toggle" class="tools-fold-head">
+                    <span class="field-hint" style="font-weight:700;color:#5b3496;">允许调用的内置工具 (tools)</span>
+                    <span id="ag-tools-summary" class="field-hint">已勾选 0 项 · 点击展开/收起</span>
+                  </div>
+                  <div id="ag-tools-grid" class="tools-grid collapsed"></div>
+                </div>
+              </div>
+
+              <div class="field grow">
+                <div class="field-head">
+                  <label class="field-label">主 Agent 正文指令（同步写回 ~/.gemini/config/agents/*.md）</label>
+                  <button id="btn-save-agent-md" type="button" class="pill-btn primary" style="height:26px;font-size:11.5px;">保存主 Agent 到 AGY</button>
+                </div>
+                <textarea id="ag-prompt" class="textarea" style="min-height:160px;"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块 4：双层规则库（Rules，左右分栏） -->
+          <div id="pane-rules" class="mod-pane">
+            <div class="skills-split">
+              <div class="skills-left">
+                <div class="skill-tab-row">
+                  <button type="button" class="pill-btn active" data-rule-tab="project">项目规则库</button>
+                  <button type="button" class="pill-btn" data-rule-tab="global">全局规则库</button>
+                </div>
+                <button id="btn-new-rule" type="button" class="pill-btn" style="justify-content:center;height:28px;font-size:11.5px;">+ 新建规则</button>
+                <div id="rule-list" class="skill-list"></div>
+              </div>
+
+              <div class="skills-right">
+                <div id="rule-empty-right" class="empty-box">
+                  点击左侧任意规则即可在此查看、编辑并切换生效方式（常驻 / 按需 / 路径匹配 / 手动），<br/>
+                  或点「+ 新建规则」直接写入项目 .agents/rules/ 或全局 rules/ 目录（写前自动备份）。
+                </div>
+                <div id="rule-editor-right" style="display:none;flex:1;min-height:0;flex-direction:column;gap:9px;">
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label">规则文件名（英文/拼音 ID）</label>
+                      <input id="rl-name" class="input" type="text" placeholder="如：pet-persona 或 writing-style" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label">生效触发方式（trigger）</label>
+                      <select id="rl-trigger" class="select">
+                        <option value="always_on">always_on（常驻生效 · 每次对话必加载）</option>
+                        <option value="model_decision">model_decision（模型按需判断加载）</option>
+                        <option value="glob">glob（匹配指定文件路径时生效）</option>
+                        <option value="manual">manual（仅手动 @提及 时生效）</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label">规则简短说明（description）</label>
+                      <input id="rl-desc" class="input" type="text" placeholder="简要说明这条规则约束什么内容" />
+                    </div>
+                    <div id="rl-globs-wrap" class="field" style="display:none;">
+                      <label class="field-label">匹配路径（globs）</label>
+                      <input id="rl-globs" class="input" type="text" placeholder="如：**/*.md 或 src/*.py" />
+                    </div>
+                  </div>
+                  <div class="field grow">
+                    <div class="field-head">
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <label class="field-label" style="white-space:nowrap;">规则正文（.md，单文件上限 24 KB）</label>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <span id="rl-path-hint" class="field-hint" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;"></span>
+                        <button id="btn-toggle-rule-edit" type="button" class="pill-btn" style="height:25px;padding:0 10px;font-size:11.2px;flex-shrink:0;">编辑</button>
+                      </div>
+                    </div>
+                    <div id="rl-preview" class="md-preview"></div>
+                    <textarea id="rl-body" class="textarea" style="display:none;" placeholder="编写具体的红线规范、说话口吻、输出格式要求或人设补充..."></textarea>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <button id="btn-delete-rule" type="button" class="pill-btn danger">删除此规则</button>
+                    <button id="btn-save-rule" type="button" class="pill-btn primary">保存规则到磁盘</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模块 5：双层技能库（左右分栏） -->
+          <div id="pane-skills" class="mod-pane">
+            <div class="skills-split">
+              <div class="skills-left">
+                <div class="skill-tab-row">
+                  <button type="button" class="pill-btn active" data-skill-tab="project">项目技能库</button>
+                  <button type="button" class="pill-btn" data-skill-tab="global">公共技能库</button>
+                </div>
+                <button id="btn-new-skill" type="button" class="pill-btn" style="justify-content:center;height:28px;font-size:11.5px;">+ 新建技能</button>
+                <div id="skill-list" class="skill-list"></div>
+              </div>
+
+              <div class="skills-right">
+                <div id="skill-empty-right" class="empty-box">
+                  点击左侧任意技能即可在此宽敞查看和修改 SKILL.md，<br/>
+                  或点「+ 新建技能」直接写入对应目录（与 AGY 桌面端同步生效）。<br/>
+                  勾选左侧复选框可随时启停该角色对某技能的使用。
+                </div>
+                <div id="skill-editor-right" style="display:none;flex:1;min-height:0;flex-direction:column;gap:9px;">
+                  <div class="grid-2">
+                    <div class="field">
+                      <label class="field-label">技能名称</label>
+                      <input id="sk-name" class="input" type="text" placeholder="如：fiction-writing" />
+                    </div>
+                    <div class="field">
+                      <label class="field-label">简短说明</label>
+                      <input id="sk-desc" class="input" type="text" placeholder="什么时候调用这个技能" />
+                    </div>
+                  </div>
+                  <div class="field grow">
+                    <div class="field-head">
+                      <label class="field-label">技能正文（SKILL.md）</label>
+                      <span id="sk-path-hint" class="field-hint"></span>
+                    </div>
+                    <textarea id="sk-body" class="textarea" placeholder="编写技能的操作步骤、规范或触发说明..."></textarea>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <button id="btn-delete-skill" type="button" class="pill-btn danger">删除此技能</button>
+                    <button id="btn-save-skill" type="button" class="pill-btn primary">保存技能到磁盘</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认修改 / 删除 / 恢复 弹窗 -->
+  <div id="confirm-mask" class="modal-mask">
+    <div class="modal-box">
+      <div id="confirm-title" class="modal-title">确认修改</div>
+      <div id="confirm-desc" class="modal-desc">修改前系统会自动保存一份历史备份，确认继续吗？</div>
+      <div class="modal-actions">
+        <button id="confirm-cancel" type="button" class="pill-btn">再想想</button>
+        <button id="confirm-ok" type="button" class="pill-btn primary">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 退出/切换前未保存提醒弹窗 -->
+  <div id="unsaved-mask" class="modal-mask">
+    <div class="modal-box" style="max-width:450px;">
+      <div class="modal-title">还有未保存的修改</div>
+      <div id="unsaved-desc" class="modal-desc">你刚才修改了内容但还没点「确认修改」，直接离开会丢失这些改动，要怎么处理？</div>
+      <div class="modal-actions" style="flex-wrap:wrap;">
+        <button id="unsaved-cancel" type="button" class="pill-btn">留下来继续编辑</button>
+        <button id="unsaved-discard" type="button" class="pill-btn danger">不保存直接离开</button>
+        <button id="unsaved-save" type="button" class="pill-btn primary">保存并继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 备份与存档管理弹窗 -->
+  <div id="backup-mask" class="modal-mask">
+    <div class="modal-box" style="max-width:560px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div id="backup-title" class="modal-title">备份与存档管理</div>
+        <button id="backup-close" type="button" class="pill-btn icon-close" aria-label="关闭">
+          <svg style="width:12px;height:12px;" viewBox="0 0 16 16" fill="none">
+            <path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5" stroke="#3d2466" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-desc">每次保存或删除前会自动备份（最多留存 20 版）；可自由指定任意版本或当前配置作为「初始默认基线」，也支持勾选批量删除与导出手动备份。</div>
+
+      <div class="backup-toolbar">
+        <span id="backup-default-status" class="field-hint" style="font-weight:700;color:#5b3496;"></span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button id="btn-set-current-default" type="button" class="mini-btn">当前设为默认</button>
+          <button id="btn-restore-default" type="button" class="mini-btn primary">恢复默认</button>
+          <button id="btn-manual-backup" type="button" class="mini-btn">立即手动备份</button>
+          <button id="btn-export-current" type="button" class="mini-btn">导出当前</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.6px;font-weight:600;color:#5b3496;cursor:pointer;">
+          <input id="backup-select-all" type="checkbox" style="width:14px;height:14px;accent-color:#9333ea;cursor:pointer;" />
+          <span>全选历史备份</span>
+        </label>
+        <button id="btn-delete-selected-backups" type="button" class="mini-btn danger" disabled style="opacity:0.45;">删除所选 (0)</button>
+      </div>
+
+      <div id="backup-list" class="backup-list"></div>
+    </div>
+  </div>
+
+  <div id="profile-name-mask" class="modal-mask">
+    <div class="modal-card" style="max-width:420px;">
+      <div id="profile-modal-title" class="modal-title">新建说明书存档</div>
+      <div id="profile-modal-desc" class="modal-desc">为当前项目说明书创建一个可随时切换的独立存档。</div>
+      <div class="field">
+        <label class="field-label">存档名称</label>
+        <input id="profile-modal-input" class="input" type="text" maxlength="32" placeholder="例如：纯净 RP 模式 / 酒馆创作模式" />
+      </div>
+      <div id="profile-modal-mode-row" class="field">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.8px;color:#5b3496;cursor:pointer;">
+          <input id="profile-modal-copy-cur" type="checkbox" checked style="width:14px;height:14px;accent-color:#9333ea;cursor:pointer;" />
+          <span>复制当前编辑框内容作为新存档初稿（取消则创建空白存档）</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button id="profile-modal-cancel" type="button" class="pill-btn">取消</button>
+        <button id="profile-modal-ok" type="button" class="pill-btn primary">确认保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+
+    let characters = [];
+    let availableSkinsList = [];
+    let agyMainAgents = [];
+    let globalSkills = [];
+    let agyProjects = [];
+    let activeCharacterId = "hajimi";
+    let activePersonaId = "hajimi";
+    let personaOverridden = false;
+
+    let selectedId = "";
+    let isCreatingNew = false;
+    let activeMod = "identity"; // identity | project | agent | skills
+    let currentScope = "single";
+    let currentAllowedProjects = new Set();
+    let currentDisabledGlobal = new Set();
+    let currentDisabledProject = new Set();
+    let globalRules = [];
+    let activeRuleTab = "project"; // project | global
+    let selectedRuleId = "";
+    let isCreatingRule = false;
+    let activeSkillTab = "project"; // project | global
+    let selectedSkillId = "";
+    let isCreatingSkill = false;
+    let isPinned = true;
+
+    const btnPin = document.getElementById("btn-pin");
+    const btnClose = document.getElementById("btn-close");
+    const roleStrip = document.getElementById("role-strip");
+    const curCharBadge = document.getElementById("cur-char-badge");
+    const curPersWrap = document.getElementById("cur-pers-wrap");
+    const curPersBadge = document.getElementById("cur-pers-badge");
+    const btnSwitchRole = document.getElementById("btn-switch-role");
+    const btnSwitchPersona = document.getElementById("btn-switch-persona");
+    const btnDeleteRole = document.getElementById("btn-delete-role");
+    const btnSaveRole = document.getElementById("btn-save-role");
+    const btnSaveIdentity = document.getElementById("btn-save-identity");
+    const newRoleFrameworkTip = document.getElementById("new-role-framework-tip");
+    const agentsMdPathEl = document.getElementById("agents-md-path");
+    const btnAgentsMdBackup = document.getElementById("btn-agents-md-backup");
+    const btnSaveAgentsMd = document.getElementById("btn-save-agents-md");
+
+    const fName = document.getElementById("f-name");
+    const fNick = document.getElementById("f-nick");
+    const fTagline = document.getElementById("f-tagline");
+    const fPrompt = document.getElementById("f-prompt");
+    const promptLenEl = document.getElementById("prompt-len");
+    const fProject = document.getElementById("f-project");
+    const fProjectPath = document.getElementById("f-project-path");
+    const whitelistBox = document.getElementById("whitelist-box");
+    const whitelistChecks = document.getElementById("whitelist-checks");
+    const fBaseAgent = document.getElementById("f-base-agent");
+    const fBoundSkin = document.getElementById("f-bound-skin");
+    const agentDefaultTip = document.getElementById("agent-default-tip");
+    const agentEditorArea = document.getElementById("agent-editor-area");
+    const agDesc = document.getElementById("ag-desc");
+    const agPrompt = document.getElementById("ag-prompt");
+    const agInheritMcp = document.getElementById("ag-inherit-mcp");
+    const agInheritCust = document.getElementById("ag-inherit-cust");
+    const agSubagent = document.getElementById("ag-subagent");
+    const agCmdPolicy = document.getElementById("ag-cmd-policy");
+    const agModel = document.getElementById("ag-model");
+    const agToolsToggle = document.getElementById("ag-tools-toggle");
+    const agToolsSummary = document.getElementById("ag-tools-summary");
+    const agToolsGrid = document.getElementById("ag-tools-grid");
+    const btnSaveAgentMd = document.getElementById("btn-save-agent-md");
+    const ruleListEl = document.getElementById("rule-list");
+    const ruleEmptyRight = document.getElementById("rule-empty-right");
+    const ruleEditorRight = document.getElementById("rule-editor-right");
+    const rlName = document.getElementById("rl-name");
+    const rlTrigger = document.getElementById("rl-trigger");
+    const rlDesc = document.getElementById("rl-desc");
+    const rlGlobsWrap = document.getElementById("rl-globs-wrap");
+    const rlGlobs = document.getElementById("rl-globs");
+    const rlBody = document.getElementById("rl-body");
+    const rlPathHint = document.getElementById("rl-path-hint");
+    const btnDeleteRule = document.getElementById("btn-delete-rule");
+    const btnSaveRule = document.getElementById("btn-save-rule");
+    const skillListEl = document.getElementById("skill-list");
+    const skillEmptyRight = document.getElementById("skill-empty-right");
+    const skillEditorRight = document.getElementById("skill-editor-right");
+    const skName = document.getElementById("sk-name");
+    const skDesc = document.getElementById("sk-desc");
+    const skBody = document.getElementById("sk-body");
+    const skPathHint = document.getElementById("sk-path-hint");
+    const btnDeleteSkill = document.getElementById("btn-delete-skill");
+    const btnOpenBackups = document.getElementById("btn-open-backups");
+    const dirtyPill = document.getElementById("dirty-pill");
+    const confirmMask = document.getElementById("confirm-mask");
+    const confirmTitleEl = document.getElementById("confirm-title");
+    const confirmDescEl = document.getElementById("confirm-desc");
+    const confirmOkBtn = document.getElementById("confirm-ok");
+    const confirmCancelBtn = document.getElementById("confirm-cancel");
+    const unsavedMask = document.getElementById("unsaved-mask");
+    const unsavedDescEl = document.getElementById("unsaved-desc");
+    const unsavedCancelBtn = document.getElementById("unsaved-cancel");
+    const unsavedDiscardBtn = document.getElementById("unsaved-discard");
+    const unsavedSaveBtn = document.getElementById("unsaved-save");
+    const backupMask = document.getElementById("backup-mask");
+    const backupTitleEl = document.getElementById("backup-title");
+    const backupDefaultStatus = document.getElementById("backup-default-status");
+    const btnSetCurrentDefault = document.getElementById("btn-set-current-default");
+    const btnRestoreDefault = document.getElementById("btn-restore-default");
+    const btnManualBackup = document.getElementById("btn-manual-backup");
+    const btnExportCurrent = document.getElementById("btn-export-current");
+    const backupSelectAll = document.getElementById("backup-select-all");
+    const btnDeleteSelectedBackups = document.getElementById("btn-delete-selected-backups");
+    const backupListEl = document.getElementById("backup-list");
+    const toastEl = document.getElementById("toast");
+
+    const KNOWN_AGY_TOOLS = [
+      { id: "read_file", label: "读取文件" },
+      { id: "edit_file", label: "编辑文件" },
+      { id: "write_file", label: "写入文件" },
+      { id: "run_command", label: "执行命令" },
+      { id: "manage_task", label: "后台任务" },
+      { id: "search_web", label: "联网搜索" },
+      { id: "ask_question", label: "向用户提问" },
+      { id: "invoke_subagent", label: "调用子Agent" },
+      { id: "define_subagent", label: "定义子Agent" },
+      { id: "manage_subagents", label: "管理子Agent" },
+      { id: "send_message", label: "发送消息" },
+      { id: "schedule", label: "定时任务" },
+      { id: "run_workflow", label: "工作流" },
+      { id: "search_marketplace", label: "扩展市场" },
+      { id: "list_plugin_accounts", label: "插件账号" },
+      { id: "update_focus", label: "更新焦点" },
+      { id: "update_steps", label: "更新步骤" },
+    ];
+    const BACKUP_REASON_MAP = {
+      save: "保存前自动备份",
+      manual: "手动备份",
+      before_rollback: "回滚前自动备份",
+      before_default: "恢复默认前备份",
+      delete: "删除前自动备份",
+    };
+
+    const RULE_TRIGGER_LABELS = {
+      always_on: "常驻生效",
+      model_decision: "按需判断",
+      glob: "路径匹配",
+      manual: "手动触发",
+    };
+
+    let isDirty = false;
+    let isAgentsMdDirty = false;
+    let isAgentDirty = false;
+    let isRuleDirty = false;
+    let isSkillDirty = false;
+    let currentAgentTools = new Set();
+    let currentAgentAllTools = [];
+    let selectedBackupIds = new Set();
+    let currentBackupHistory = [];
+    let confirmResolver = null;
+    let unsavedResolver = null;
+    let currentBackupCtx = { category: "character", itemId: "", projectId: "", label: "" };
+    let promptLenRaf = 0;
+
+    function hasAnyUnsaved() {
+      return Boolean(isDirty || isAgentsMdDirty || isAgentDirty || isRuleDirty || isSkillDirty);
+    }
+    function refreshDirtyUI() {
+      if (dirtyPill) dirtyPill.classList.toggle("show", hasAnyUnsaved());
+    }
+    function setDirty(flag) {
+      isDirty = Boolean(flag);
+      refreshDirtyUI();
+    }
+    function setAgentsMdDirty(flag) {
+      isAgentsMdDirty = Boolean(flag);
+      refreshDirtyUI();
+    }
+    function setAgentDirty(flag) {
+      isAgentDirty = Boolean(flag);
+      refreshDirtyUI();
+    }
+    function setRuleDirty(flag) {
+      isRuleDirty = Boolean(flag);
+      refreshDirtyUI();
+    }
+    function setSkillDirty(flag) {
+      isSkillDirty = Boolean(flag);
+      refreshDirtyUI();
+    }
+    function clearAllDirty() {
+      isDirty = false;
+      isAgentsMdDirty = false;
+      isAgentDirty = false;
+      isRuleDirty = false;
+      isSkillDirty = false;
+      refreshDirtyUI();
+    }
+
+    function askConfirm(title, desc, okText = "确认修改") {
+      return new Promise((resolve) => {
+        confirmTitleEl.textContent = title;
+        confirmDescEl.textContent = desc;
+        confirmOkBtn.textContent = okText;
+        confirmResolver = resolve;
+        confirmMask.classList.add("show");
+      });
+    }
+    confirmOkBtn.addEventListener("click", () => {
+      confirmMask.classList.remove("show");
+      if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(true); }
+    });
+    confirmCancelBtn.addEventListener("click", () => {
+      confirmMask.classList.remove("show");
+      if (confirmResolver) { const r = confirmResolver; confirmResolver = null; r(false); }
+    });
+
+    function askUnsavedChoice() {
+      return new Promise((resolve) => {
+        const parts = [];
+        if (isDirty) parts.push("基础名片与角色卡配置");
+        if (isAgentsMdDirty) parts.push("项目说明书 (AGENTS.md)");
+        if (isAgentDirty) parts.push("配套主 Agent 配置");
+        if (isRuleDirty) parts.push("规则文档 (Rules)");
+        if (isSkillDirty) parts.push("技能文档 (Skills)");
+        unsavedDescEl.textContent = `你修改了「${parts.join("、")}」但尚未点击保存，直接离开会丢失这些改动。`;
+        unsavedResolver = resolve;
+        unsavedMask.classList.add("show");
+      });
+    }
+    function closeUnsavedModal(choice) {
+      unsavedMask.classList.remove("show");
+      if (unsavedResolver) { const r = unsavedResolver; unsavedResolver = null; r(choice); }
+    }
+    unsavedCancelBtn.addEventListener("click", () => closeUnsavedModal("cancel"));
+    unsavedDiscardBtn.addEventListener("click", () => closeUnsavedModal("discard"));
+    unsavedSaveBtn.addEventListener("click", () => closeUnsavedModal("save"));
+
+    async function guardUnsavedThen(nextAction) {
+      if (!hasAnyUnsaved()) {
+        await nextAction();
+        return;
+      }
+      const choice = await askUnsavedChoice();
+      if (choice === "cancel") return;
+      if (choice === "discard") {
+        clearAllDirty();
+        await nextAction();
+        return;
+      }
+      if (choice === "save") {
+        let allOk = true;
+        if (isDirty) allOk = (await saveCurrentRole(true)) && allOk;
+        if (allOk && isAgentsMdDirty && !isCreatingNew) allOk = (await saveCurrentAgentsMd(true)) && allOk;
+        if (allOk && isAgentDirty && fBaseAgent.value) allOk = (await saveCurrentAgent(true)) && allOk;
+        if (allOk && isRuleDirty && (selectedRuleId || isCreatingRule)) allOk = (await saveCurrentRule(true)) && allOk;
+        if (allOk && isSkillDirty && (selectedSkillId || isCreatingSkill)) allOk = (await saveCurrentSkill(true)) && allOk;
+        if (allOk) {
+          clearAllDirty();
+          await nextAction();
+        }
+      }
+    }
+
+    function updateBackupSelectionUI() {
+      const count = selectedBackupIds.size;
+      btnDeleteSelectedBackups.textContent = `删除所选 (${count})`;
+      btnDeleteSelectedBackups.disabled = count === 0;
+      btnDeleteSelectedBackups.style.opacity = count === 0 ? "0.45" : "1";
+      const total = currentBackupHistory.length;
+      backupSelectAll.checked = total > 0 && count === total;
+      backupSelectAll.indeterminate = count > 0 && count < total;
+    }
+
+    async function exportBackupItem(backupId = null) {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/backups/export`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            category: currentBackupCtx.category,
+            item_id: currentBackupCtx.itemId,
+            backup_id: backupId,
+            project_id: currentBackupCtx.projectId,
+          }),
+        });
+        const data = await resp.json();
+        if (!data.ok) {
+          showToast(data.error || "读取导出内容失败");
+          return;
+        }
+        const res = await window.hajimiAPI.exportBackupFile({
+          filename: data.filename,
+          ext: data.ext,
+          content: data.content,
+        });
+        if (res && res.ok) {
+          showToast("已导出手动备份文件");
+        } else if (!res || !res.canceled) {
+          showToast((res && res.error) || "导出失败");
+        }
+      } catch (_e) {
+        showToast("导出失败，请稍后重试");
+      }
+    }
+
+    async function refreshBackupList() {
+      selectedBackupIds.clear();
+      currentBackupHistory = [];
+      updateBackupSelectionUI();
+      backupListEl.innerHTML = '<div class="empty-box" style="padding:12px;">正在读取备份列表...</div>';
+
+      try {
+        const resp = await fetch(
+          `${BACKEND_HTTP}/api/backups?category=${encodeURIComponent(currentBackupCtx.category)}&item_id=${encodeURIComponent(currentBackupCtx.itemId)}`
+        );
+        const data = await resp.json();
+        btnRestoreDefault.disabled = !data.has_default;
+        btnRestoreDefault.style.opacity = data.has_default ? "1" : "0.45";
+        backupDefaultStatus.textContent = data.has_default ? "已设定初始默认基线" : "尚未设定初始默认基线";
+
+        const hist = data.history || [];
+        currentBackupHistory = hist;
+        if (!hist.length) {
+          backupListEl.innerHTML = '<div class="empty-box" style="padding:12px;">暂无历史修改备份（点击上方「立即手动备份」或确认修改后会自动生成）。</div>';
+          updateBackupSelectionUI();
+          return;
+        }
+
+        backupListEl.innerHTML = "";
+        hist.forEach((h) => {
+          const reasonLabel = BACKUP_REASON_MAP[h.reason] || h.reason;
+          const row = document.createElement("div");
+          row.className = "backup-row";
+          row.innerHTML = `
+            <div class="backup-row-left">
+              <input type="checkbox" data-bid="${escapeHtml(h.id)}" />
+              <div style="min-width:0;">
+                <div style="font-weight:700;color:#2e1852;">${escapeHtml(h.time)}</div>
+                <div style="font-size:10.4px;color:#7c649c;">${escapeHtml(reasonLabel)} · ${h.size} B</div>
+              </div>
+            </div>
+            <div class="backup-row-btns">
+              <button type="button" class="mini-btn" data-act="rollback">回滚</button>
+              <button type="button" class="mini-btn" data-act="set-default">设为默认</button>
+              <button type="button" class="mini-btn" data-act="export">导出</button>
+            </div>
+          `;
+          const cb = row.querySelector('input[type="checkbox"]');
+          cb.addEventListener("change", (e) => {
+            if (e.target.checked) selectedBackupIds.add(h.id);
+            else selectedBackupIds.delete(h.id);
+            updateBackupSelectionUI();
+          });
+          row.querySelector('[data-act="rollback"]').addEventListener("click", async () => {
+            const ok = await askConfirm(
+              "确认回滚到历史备份？",
+              `将把「${currentBackupCtx.label}」恢复到 ${h.time} 的版本（当前状态会先自动备份）。`,
+              "确认回滚"
+            );
+            if (!ok) return;
+            const r2 = await fetch(`${BACKEND_HTTP}/api/backups/restore`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: currentBackupCtx.category,
+                item_id: currentBackupCtx.itemId,
+                backup_id: h.id,
+                project_id: currentBackupCtx.projectId,
+              }),
+            });
+            const res2 = await r2.json();
+            if (res2.ok) {
+              backupMask.classList.remove("show");
+              clearAllDirty();
+              showToast("已成功回滚到选定备份版本");
+              await loadData(selectedId);
+            } else {
+              showToast(res2.error || "回滚失败");
+            }
+          });
+          row.querySelector('[data-act="set-default"]').addEventListener("click", async () => {
+            const ok = await askConfirm(
+              "设为新的初始默认基线？",
+              `将把 ${h.time} 这一版设为「${currentBackupCtx.label}」的初始默认基线，以后点「恢复默认」就会回到这一版。`,
+              "设为默认"
+            );
+            if (!ok) return;
+            const r2 = await fetch(`${BACKEND_HTTP}/api/backups/set-default`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                category: currentBackupCtx.category,
+                item_id: currentBackupCtx.itemId,
+                backup_id: h.id,
+                project_id: currentBackupCtx.projectId,
+              }),
+            });
+            const res2 = await r2.json();
+            if (res2.ok) {
+              showToast("已更新初始默认基线");
+              await refreshBackupList();
+            } else {
+              showToast(res2.error || "设置失败");
+            }
+          });
+          row.querySelector('[data-act="export"]').addEventListener("click", () => exportBackupItem(h.id));
+          backupListEl.appendChild(row);
+        });
+        updateBackupSelectionUI();
+      } catch (_e) {
+        backupListEl.innerHTML = '<div class="empty-box" style="padding:12px;">读取备份失败</div>';
+      }
+    }
+
+    async function openBackupModal(overrideCtx = null) {
+      const char = getSelectedChar();
+      if (overrideCtx) {
+        currentBackupCtx = overrideCtx;
+      } else if (activeMod === "agent" && fBaseAgent.value) {
+        currentBackupCtx = { category: "agy_agent", itemId: fBaseAgent.value, projectId: "", label: `主 Agent：${fBaseAgent.value}` };
+      } else if (activeMod === "rules" && selectedRuleId && !isCreatingRule) {
+        currentBackupCtx = {
+          category: activeRuleTab === "project" ? "rule_project" : "rule_global",
+          itemId: selectedRuleId,
+          projectId: char ? (char.agy_project_id || "") : "",
+          label: `规则：${selectedRuleId}.md`,
+        };
+      } else if (activeMod === "skills" && selectedSkillId && !isCreatingSkill) {
+        currentBackupCtx = {
+          category: activeSkillTab === "project" ? "skill_project" : "skill_global",
+          itemId: selectedSkillId,
+          projectId: char ? (char.agy_project_id || "") : "",
+          label: `技能：${selectedSkillId}`,
+        };
+      } else if (char) {
+        currentBackupCtx = { category: "character", itemId: char.id, projectId: "", label: `角色卡：${char.name}` };
+      } else {
+        showToast("新建角色保存后才会生成备份记录");
+        return;
+      }
+
+      backupTitleEl.textContent = `备份与存档管理 · ${currentBackupCtx.label}`;
+      backupMask.classList.add("show");
+      await refreshBackupList();
+    }
+
+    document.getElementById("backup-close").addEventListener("click", () => backupMask.classList.remove("show"));
+    btnOpenBackups.addEventListener("click", () => openBackupModal(null));
+    btnAgentsMdBackup.addEventListener("click", () => {
+      const char = getSelectedChar();
+      if (!char || !char.agy_project_id) {
+        showToast("请先保存角色并绑定项目，再查看 AGENTS.md 备份");
+        return;
+      }
+      openBackupModal({
+        category: "project_agents_md",
+        itemId: char.agy_project_id,
+        projectId: char.agy_project_id,
+        label: `项目说明书 (${char.agy_project_name || char.name} / AGENTS.md)`,
+      });
+    });
+
+    btnSetCurrentDefault.addEventListener("click", async () => {
+      const ok = await askConfirm(
+        "将当前配置设为初始默认？",
+        `将把「${currentBackupCtx.label}」目前磁盘上的已保存配置设为新的初始默认基线。`,
+        "设为默认"
+      );
+      if (!ok) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/backups/set-default`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: currentBackupCtx.category,
+          item_id: currentBackupCtx.itemId,
+          project_id: currentBackupCtx.projectId,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        showToast("已将当前配置设为初始默认基线");
+        await refreshBackupList();
+      } else {
+        showToast(res.error || "设置失败");
+      }
+    });
+
+    btnManualBackup.addEventListener("click", async () => {
+      const resp = await fetch(`${BACKEND_HTTP}/api/backups/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: currentBackupCtx.category,
+          item_id: currentBackupCtx.itemId,
+          project_id: currentBackupCtx.projectId,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        showToast("已创建一份手动备份存档");
+        await refreshBackupList();
+      } else {
+        showToast(res.error || "创建备份失败");
+      }
+    });
+
+    btnExportCurrent.addEventListener("click", () => exportBackupItem(null));
+
+    backupSelectAll.addEventListener("change", (e) => {
+      const checked = e.target.checked;
+      selectedBackupIds.clear();
+      backupListEl.querySelectorAll('input[type="checkbox"][data-bid]').forEach((cb) => {
+        cb.checked = checked;
+        if (checked) selectedBackupIds.add(cb.dataset.bid);
+      });
+      updateBackupSelectionUI();
+    });
+
+    btnDeleteSelectedBackups.addEventListener("click", async () => {
+      const ids = Array.from(selectedBackupIds);
+      if (!ids.length) return;
+      const ok = await askConfirm(
+        `确认删除选中的 ${ids.length} 份历史备份？`,
+        "被删除的历史存档无法恢复，但不影响当前正在使用的配置与初始默认基线。",
+        "确认删除"
+      );
+      if (!ok) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/backups/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: currentBackupCtx.category,
+          item_id: currentBackupCtx.itemId,
+          backup_ids: ids,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        showToast(`已删除 ${res.removed || ids.length} 份历史备份`);
+        await refreshBackupList();
+      } else {
+        showToast(res.error || "删除备份失败");
+      }
+    });
+
+    btnRestoreDefault.addEventListener("click", async () => {
+      const ok = await askConfirm(
+        "确认恢复默认？",
+        `将把「${currentBackupCtx.label}」恢复到初始默认配置（恢复前系统会自动备份当前状态，随时可撤回）。`,
+        "确认恢复默认"
+      );
+      if (!ok) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/backups/restore-default`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: currentBackupCtx.category,
+          item_id: currentBackupCtx.itemId,
+          project_id: currentBackupCtx.projectId,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        backupMask.classList.remove("show");
+        clearAllDirty();
+        showToast("已恢复到初始默认配置");
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "恢复默认失败");
+      }
+    });
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function getSelectedChar() {
+      return characters.find((c) => c.id === selectedId) || null;
+    }
+
+    function setActiveMod(mod) {
+      activeMod = mod;
+      document.querySelectorAll(".mod-tab").forEach((b) => b.classList.toggle("active", b.dataset.mod === mod));
+      document.querySelectorAll(".mod-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${mod}`));
+    }
+
+    async function loadData(keepSelectedId = null) {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/characters`);
+        const data = await resp.json();
+        characters = data.characters || [];
+        availableSkinsList = data.skins || [];
+        agyMainAgents = data.agy_main_agents || [];
+        globalSkills = data.global_skills || data.skills || [];
+        globalRules = data.global_rules || [];
+        agyProjects = data.agy_projects || [];
+        activeCharacterId = data.active_character_id || (characters[0] ? characters[0].id : "hajimi");
+        activePersonaId = data.active_persona_id || activeCharacterId;
+        personaOverridden = Boolean(data.persona_overridden);
+
+        if (keepSelectedId === "__new__") {
+          isCreatingNew = true;
+          selectedId = "";
+        } else if (keepSelectedId && characters.some((c) => c.id === keepSelectedId)) {
+          isCreatingNew = false;
+          selectedId = keepSelectedId;
+        } else if (!isCreatingNew && (!selectedId || !characters.some((c) => c.id === selectedId))) {
+          selectedId = characters.some((c) => c.id === activeCharacterId)
+            ? activeCharacterId
+            : (characters[0] ? characters[0].id : "");
+        }
+
+        renderHeaderStatus();
+        renderRoleStrip();
+        renderDetail();
+      } catch (_e) {
+        showToast("加载角色数据失败，请稍后重试");
+      }
+    }
+
+    function renderHeaderStatus() {
+      const activeChar = characters.find((c) => c.id === activeCharacterId);
+      const activePers = characters.find((c) => c.id === activePersonaId);
+      curCharBadge.textContent = activeChar ? activeChar.name : activeCharacterId;
+      if (personaOverridden && activePers && activePers.id !== activeCharacterId) {
+        curPersWrap.style.display = "inline-flex";
+        curPersBadge.textContent = activePers.name;
+      } else {
+        curPersWrap.style.display = "none";
+      }
+    }
+
+    function renderRoleStrip() {
+      roleStrip.innerHTML = "";
+      characters.forEach((c) => {
+        const isLive = c.id === activeCharacterId;
+        const isSel = !isCreatingNew && c.id === selectedId;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `role-chip${isSel ? " selected" : ""}`;
+        btn.innerHTML = `
+          <div class="role-chip-top">
+            <span class="role-chip-name">${escapeHtml(c.name)}</span>
+            ${isLive ? '<span class="live-dot">使用中</span>' : ""}
+          </div>
+          <div class="role-chip-sub">项目：${escapeHtml(c.agy_project_name || "自动绑定")} · ${escapeHtml(c.base_agent ? c.base_agent_label.split(" ")[0] : "默认主脑")}</div>
+        `;
+        btn.addEventListener("click", () => {
+          if (!isCreatingNew && selectedId === c.id) return;
+          guardUnsavedThen(() => {
+            isCreatingNew = false;
+            selectedId = c.id;
+            selectedRuleId = "";
+            isCreatingRule = false;
+            selectedSkillId = "";
+            isCreatingSkill = false;
+            renderRoleStrip();
+            renderDetail();
+          });
+        });
+        roleStrip.appendChild(btn);
+      });
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = `role-chip add-chip${isCreatingNew ? " selected" : ""}`;
+      addBtn.textContent = "+ 新建角色";
+      addBtn.addEventListener("click", () => {
+        if (isCreatingNew) return;
+        guardUnsavedThen(() => {
+          isCreatingNew = true;
+          selectedId = "";
+          selectedRuleId = "";
+          isCreatingRule = false;
+          selectedSkillId = "";
+          isCreatingSkill = false;
+          setActiveMod("identity");
+          renderRoleStrip();
+          renderDetail();
+        });
+      });
+      roleStrip.appendChild(addBtn);
+    }
+
+    function renderProjectSelect(boundPid) {
+      fProject.innerHTML = "";
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "__auto_new__";
+      autoOpt.textContent = "自动在 AGY 新建同名独立项目（推荐）";
+      fProject.appendChild(autoOpt);
+
+      agyProjects.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `已有 AGY 项目：${p.name}`;
+        fProject.appendChild(opt);
+      });
+
+      fProject.value = boundPid && agyProjects.some((p) => p.id === boundPid) ? boundPid : "__auto_new__";
+      updateProjectPathHint();
+    }
+
+    function updateProjectPathHint() {
+      const proj = agyProjects.find((p) => p.id === fProject.value);
+      fProjectPath.textContent = proj && proj.folder_path
+        ? `目录：${proj.folder_path}`
+        : "保存时自动在 AGY 创建独立项目目录与 .agents/skills";
+    }
+
+    function renderScopeUI() {
+      document.querySelectorAll(".scope-card").forEach((b) => {
+        b.classList.toggle("active", b.dataset.scope === currentScope);
+      });
+      whitelistBox.classList.toggle("show", currentScope === "multi");
+      if (currentScope === "multi") {
+        const primaryPid = fProject.value;
+        whitelistChecks.innerHTML = "";
+        agyProjects.forEach((p) => {
+          if (p.id === primaryPid) return;
+          const lbl = document.createElement("label");
+          lbl.className = "check-pill";
+          const checked = currentAllowedProjects.has(p.id);
+          lbl.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""}/><span>${escapeHtml(p.name)}</span>`;
+          lbl.querySelector("input").addEventListener("change", (e) => {
+            if (e.target.checked) currentAllowedProjects.add(p.id);
+            else currentAllowedProjects.delete(p.id);
+            setDirty(true);
+          });
+          whitelistChecks.appendChild(lbl);
+        });
+      }
+    }
+
+    function renderBoundSkinSelect(boundSkinId) {
+      if (!fBoundSkin) return;
+      fBoundSkin.innerHTML = "";
+      const defOpt = document.createElement("option");
+      defOpt.value = "";
+      defOpt.textContent = "不绑定（保持当前皮肤）";
+      fBoundSkin.appendChild(defOpt);
+      (availableSkinsList || []).forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name || s.id;
+        fBoundSkin.appendChild(opt);
+      });
+      const valid = (availableSkinsList || []).some((s) => s.id === boundSkinId);
+      fBoundSkin.value = valid ? boundSkinId : "";
+    }
+
+    if (fBoundSkin) {
+      fBoundSkin.addEventListener("change", () => setDirty(true));
+    }
+
+    function renderBaseAgentSelect(baseAgentId) {
+      fBaseAgent.innerHTML = "";
+      const defOpt = document.createElement("option");
+      defOpt.value = "";
+      defOpt.textContent = "跟随 AGY 默认 Agent（默认）";
+      fBaseAgent.appendChild(defOpt);
+
+      agyMainAgents.forEach((a) => {
+        const opt = document.createElement("option");
+        opt.value = a.id;
+        opt.textContent = `${a.name} (${a.id})`;
+        fBaseAgent.appendChild(opt);
+      });
+
+      fBaseAgent.value = agyMainAgents.some((a) => a.id === baseAgentId) ? baseAgentId : "";
+      syncAgentEditor();
+    }
+
+    function renderAgentToolsUI() {
+      agToolsGrid.innerHTML = "";
+      const knownMap = new Map(KNOWN_AGY_TOOLS.map((t) => [t.id, t.label]));
+      currentAgentAllTools.forEach((tid) => {
+        const lbl = document.createElement("label");
+        lbl.className = "tool-chip";
+        lbl.title = tid;
+        const checked = currentAgentTools.has(tid);
+        const text = knownMap.get(tid) ? `${knownMap.get(tid)} (${tid})` : tid;
+        lbl.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""} /><span>${escapeHtml(text)}</span>`;
+        lbl.querySelector("input").addEventListener("change", (e) => {
+          if (e.target.checked) currentAgentTools.add(tid);
+          else currentAgentTools.delete(tid);
+          setAgentDirty(true);
+          updateAgentToolsSummary();
+        });
+        agToolsGrid.appendChild(lbl);
+      });
+      updateAgentToolsSummary();
+    }
+
+    function updateAgentToolsSummary() {
+      const collapsed = agToolsGrid.classList.contains("collapsed");
+      agToolsSummary.textContent = `已勾选 ${currentAgentTools.size} / ${currentAgentAllTools.length} 项 · ${collapsed ? "点击展开" : "点击收起"}`;
+    }
+
+    function syncAgentEditor() {
+      const ag = agyMainAgents.find((a) => a.id === fBaseAgent.value);
+      if (ag) {
+        agentDefaultTip.style.display = "none";
+        agentEditorArea.style.display = "flex";
+        agDesc.value = ag.description_full || "";
+        agPrompt.value = ag.system_prompt || "";
+        const meta = ag.meta || {};
+        agInheritMcp.checked = meta.inheritMcp !== false;
+        agInheritCust.checked = meta.inheritCustomizations !== false;
+        agSubagent.checked = Boolean(meta.subagent);
+
+        const policy = String(meta.commandExecutionPolicy || "eager");
+        if (!Array.from(agCmdPolicy.options).some((o) => o.value === policy)) {
+          const opt = document.createElement("option");
+          opt.value = policy;
+          opt.textContent = policy;
+          agCmdPolicy.appendChild(opt);
+        }
+        agCmdPolicy.value = policy;
+
+        const modelVal = String(meta.model || "inherit");
+        agModel.innerHTML = '<option value="inherit">inherit（跟随当前默认模型）</option>';
+        if (modelVal && modelVal !== "inherit") {
+          const opt = document.createElement("option");
+          opt.value = modelVal;
+          opt.textContent = modelVal;
+          agModel.appendChild(opt);
+        }
+        agModel.value = modelVal;
+
+        const fileTools = Array.isArray(meta.tools) ? meta.tools : [];
+        currentAgentTools = new Set(fileTools);
+        const allSet = new Set(KNOWN_AGY_TOOLS.map((t) => t.id));
+        fileTools.forEach((t) => allSet.add(t));
+        currentAgentAllTools = Array.from(allSet);
+        renderAgentToolsUI();
+      } else {
+        agentDefaultTip.style.display = "flex";
+        agentEditorArea.style.display = "none";
+      }
+      setAgentDirty(false);
+    }
+
+    function getActiveSkillList() {
+      const char = getSelectedChar();
+      return activeSkillTab === "project"
+        ? (char ? (char.project_skills || []) : [])
+        : globalSkills;
+    }
+
+    function renderSkillEditorRight() {
+      const list = getActiveSkillList();
+      if (isCreatingSkill) {
+        skillEmptyRight.style.display = "none";
+        skillEditorRight.style.display = "flex";
+        btnDeleteSkill.style.display = "none";
+        skPathHint.textContent = activeSkillTab === "project" ? "将写入当前项目的 .agents/skills/" : "将写入全局公共技能库";
+        return;
+      }
+      const sk = list.find((s) => s.id === selectedSkillId);
+      if (!sk) {
+        skillEmptyRight.style.display = "flex";
+        skillEditorRight.style.display = "none";
+        return;
+      }
+      skillEmptyRight.style.display = "none";
+      skillEditorRight.style.display = "flex";
+      btnDeleteSkill.style.display = "inline-flex";
+      skName.value = sk.name || sk.id;
+      skDesc.value = sk.description || "";
+      skBody.value = sk.body || "";
+      skPathHint.textContent = sk.path || "";
+    }
+
+    function renderSkillList() {
+      document.querySelectorAll("[data-skill-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.skillTab === activeSkillTab);
+      });
+
+      const list = getActiveSkillList();
+      const disabledSet = activeSkillTab === "project" ? currentDisabledProject : currentDisabledGlobal;
+
+      skillListEl.innerHTML = "";
+      if (activeSkillTab === "project" && isCreatingNew) {
+        skillListEl.innerHTML = '<div class="empty-box" style="padding:12px;font-size:11.5px;">先点右上角「创建角色卡」保存后，即可管理项目技能。</div>';
+        renderSkillEditorRight();
+        return;
+      }
+      if (!list.length) {
+        skillListEl.innerHTML = activeSkillTab === "project"
+          ? '<div class="empty-box" style="padding:12px;font-size:11.5px;">该项目暂无专属技能，点上方「+ 新建技能」添加。</div>'
+          : '<div class="empty-box" style="padding:12px;font-size:11.5px;">暂无公共全局技能。</div>';
+        renderSkillEditorRight();
+        return;
+      }
+
+      if (!isCreatingSkill && (!selectedSkillId || !list.some((s) => s.id === selectedSkillId))) {
+        selectedSkillId = list[0].id;
+      }
+
+      list.forEach((sk) => {
+        const enabled = !disabledSet.has(sk.id);
+        const row = document.createElement("div");
+        row.className = `skill-row${!isCreatingSkill && sk.id === selectedSkillId ? " selected" : ""}`;
+        row.innerHTML = `
+          <input type="checkbox" ${enabled ? "checked" : ""} />
+          <div class="skill-info">
+            <span class="skill-name">${escapeHtml(sk.name)}</span>
+            <span class="skill-desc">${escapeHtml(sk.description || "")}</span>
+          </div>
+        `;
+        const cb = row.querySelector("input");
+        cb.addEventListener("click", (e) => e.stopPropagation());
+        cb.addEventListener("change", (e) => {
+          if (e.target.checked) disabledSet.delete(sk.id);
+          else disabledSet.add(sk.id);
+          setDirty(true);
+        });
+        row.addEventListener("click", () => {
+          isCreatingSkill = false;
+          selectedSkillId = sk.id;
+          renderSkillList();
+        });
+        skillListEl.appendChild(row);
+      });
+
+      renderSkillEditorRight();
+    }
+
+    function getActiveRuleList() {
+      const char = getSelectedChar();
+      return activeRuleTab === "project"
+        ? (char ? (char.project_rules || []) : [])
+        : globalRules;
+    }
+
+    function syncRuleGlobsVisibility() {
+      if (rlGlobsWrap) {
+        rlGlobsWrap.style.display = rlTrigger.value === "glob" ? "flex" : "none";
+      }
+    }
+
+    function renderRuleEditorRight() {
+      const list = getActiveRuleList();
+      if (isCreatingRule) {
+        ruleEmptyRight.style.display = "none";
+        ruleEditorRight.style.display = "flex";
+        btnDeleteRule.style.display = "none";
+        rlPathHint.textContent = activeRuleTab === "project"
+          ? "将写入当前项目的 .agents/rules/"
+          : "将写入全局规则库 ~/.gemini/config/rules/";
+        syncRuleGlobsVisibility();
+        setRuleBodyEditMode(true);
+        return;
+      }
+      const rl = list.find((r) => r.id === selectedRuleId);
+      if (!rl) {
+        ruleEmptyRight.style.display = "flex";
+        ruleEditorRight.style.display = "none";
+        return;
+      }
+      ruleEmptyRight.style.display = "none";
+      ruleEditorRight.style.display = "flex";
+      btnDeleteRule.style.display = "inline-flex";
+      rlName.value = rl.name || rl.id;
+      rlTrigger.value = rl.trigger || "always_on";
+      rlDesc.value = rl.description || "";
+      rlGlobs.value = rl.globs || "";
+      rlBody.value = rl.body || "";
+      rlPathHint.textContent = rl.path || "";
+      syncRuleGlobsVisibility();
+      setRuleBodyEditMode(false);
+    }
+
+    function renderRuleList() {
+      document.querySelectorAll("[data-rule-tab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.ruleTab === activeRuleTab);
+      });
+
+      const list = getActiveRuleList();
+      ruleListEl.innerHTML = "";
+      if (activeRuleTab === "project" && isCreatingNew) {
+        ruleListEl.innerHTML = '<div class="empty-box" style="padding:12px;font-size:11.5px;">请先保存创建角色卡，再添加项目专属规则。</div>';
+        renderRuleEditorRight();
+        return;
+      }
+      if (!list.length) {
+        ruleListEl.innerHTML = activeRuleTab === "project"
+          ? '<div class="empty-box" style="padding:12px;font-size:11.5px;">该项目暂无专属规则，点上方「+ 新建规则」添加（如常驻人设规则）。</div>'
+          : '<div class="empty-box" style="padding:12px;font-size:11.5px;">暂无全局规则文件。</div>';
+        renderRuleEditorRight();
+        return;
+      }
+
+      if (!isCreatingRule && (!selectedRuleId || !list.some((r) => r.id === selectedRuleId))) {
+        selectedRuleId = list[0].id;
+      }
+
+      const curChar = getSelectedChar();
+      const curPid = activeRuleTab === "project" ? (curChar ? curChar.agy_project_id : "") : "";
+
+      list.forEach((rl) => {
+        const isEnabled = rl.enabled !== false;
+        const trig = rl.trigger || "always_on";
+        const trigText = isEnabled ? (RULE_TRIGGER_LABELS[trig] || trig) : "已停用";
+        const badgeCls = isEnabled ? `trigger-badge ${escapeHtml(trig)}` : "trigger-badge manual";
+        const row = document.createElement("div");
+        row.className = `skill-row${!isCreatingRule && rl.id === selectedRuleId ? " selected" : ""}`;
+        if (!isEnabled) row.style.opacity = "0.62";
+        row.innerHTML = `
+          <input type="checkbox" class="rule-toggle-cb" ${isEnabled ? "checked" : ""} title="${isEnabled ? "已启用（取消勾选将立刻在 AGY 后台停用）" : "已停用（勾选后立刻在 AGY 后台生效）"}" style="width:15px;height:15px;accent-color:#9333ea;cursor:pointer;flex-shrink:0;margin-top:2px;" />
+          <div class="skill-info">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <span class="skill-name">${escapeHtml(rl.name)}.md</span>
+              <span class="${badgeCls}">${escapeHtml(trigText)}</span>
+            </div>
+            <span class="skill-desc">${escapeHtml(rl.description || "点击查看或编辑规则正文")}</span>
+          </div>
+        `;
+        const cb = row.querySelector(".rule-toggle-cb");
+        cb.addEventListener("click", (e) => e.stopPropagation());
+        cb.addEventListener("change", async () => {
+          const wantEnabled = Boolean(cb.checked);
+          cb.disabled = true;
+          try {
+            const resp = await fetch(`${BACKEND_HTTP}/api/rules/toggle`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                scope: activeRuleTab,
+                project_id: curPid,
+                rule_id: rl.id,
+                enabled: wantEnabled,
+              }),
+            });
+            const res = await resp.json();
+            if (res.ok) {
+              showToast(wantEnabled ? `已启用规则「${rl.name}.md」（AGY 后台即时生效）` : `已停用规则「${rl.name}.md」（AGY 后台即时停用）`);
+              await loadData(selectedId);
+            } else {
+              cb.checked = !wantEnabled;
+              showToast(res.error || "切换规则状态失败");
+            }
+          } catch (_err) {
+            cb.checked = !wantEnabled;
+            showToast("切换规则状态请求失败");
+          } finally {
+            cb.disabled = false;
+          }
+        });
+        row.addEventListener("click", () => {
+          isCreatingRule = false;
+          selectedRuleId = rl.id;
+          setRuleDirty(false);
+          renderRuleList();
+        });
+        ruleListEl.appendChild(row);
+      });
+
+      renderRuleEditorRight();
+    }
+
+    function renderDetail() {
+      const char = getSelectedChar();
+      if (newRoleFrameworkTip) {
+        newRoleFrameworkTip.classList.toggle("show", Boolean(isCreatingNew || !char));
+      }
+      if (isCreatingNew || !char) {
+        document.getElementById("role-id-tag").textContent = "新建角色卡（自动按四层框架初始化项目）";
+        fName.value = "";
+        fNick.value = "主人";
+        fTagline.value = "";
+        fPrompt.value = "";
+        promptLenEl.textContent = "0 字";
+        agentsMdPathEl.textContent = "创建角色后将自动生成 <项目目录>\\AGENTS.md";
+        renderAgentsMdProfiles(null);
+        setAgentsMdEditMode(true);
+        btnAgentsMdBackup.style.display = "none";
+        btnSaveAgentsMd.style.display = "none";
+        currentScope = "single";
+        currentAllowedProjects = new Set();
+        currentDisabledGlobal = new Set();
+        currentDisabledProject = new Set();
+        renderProjectSelect("__auto_new__");
+        renderScopeUI();
+        renderBaseAgentSelect("");
+        renderBoundSkinSelect("");
+        btnSwitchRole.style.display = "none";
+        btnSwitchPersona.style.display = "none";
+        btnDeleteRole.style.display = "none";
+        btnSaveRole.textContent = "创建角色卡";
+      } else {
+        document.getElementById("role-id-tag").textContent = `当前编辑：${char.name} (${char.id})`;
+        fName.value = char.name || "";
+        fNick.value = char.nickname_for_user || "主人";
+        fTagline.value = char.tagline || "";
+        fPrompt.value = char.agents_md_exists
+          ? (char.agents_md_content || "")
+          : (char.system_prompt || "");
+        promptLenEl.textContent = `${fPrompt.value.length} 字`;
+        agentsMdPathEl.textContent = char.agents_md_exists
+          ? `同步文件：${char.agents_md_path}`
+          : (char.agents_md_path ? `尚未生成：${char.agents_md_path}（点右侧保存即可创建）` : "请先在「2 绑定项目与范围」绑定 AGY 项目");
+        renderAgentsMdProfiles(char);
+        setAgentsMdEditMode(false);
+        btnAgentsMdBackup.style.display = char.agy_project_id ? "inline-flex" : "none";
+        currentScope = char.project_scope || "single";
+        currentAllowedProjects = new Set(char.allowed_project_ids || []);
+        currentDisabledGlobal = new Set(char.disabled_global_skills || []);
+        currentDisabledProject = new Set(char.disabled_project_skills || []);
+        renderProjectSelect(char.agy_project_id || "");
+        renderScopeUI();
+        renderBaseAgentSelect(char.base_agent || "");
+        renderBoundSkinSelect(char.bound_skin_id || "");
+        btnSwitchRole.style.display = "inline-flex";
+        btnSwitchPersona.style.display = "inline-flex";
+        btnSwitchRole.textContent = char.id === activeCharacterId ? "当前已激活" : "切换角色（独立上下文）";
+        btnDeleteRole.style.display = char.deletable ? "inline-flex" : "none";
+        btnSaveRole.textContent = "确认修改";
+      }
+      clearAllDirty();
+      renderRuleList();
+      renderSkillList();
+    }
+
+    // 交互绑定
+    document.querySelectorAll(".mod-tab").forEach((b) => {
+      b.addEventListener("click", () => setActiveMod(b.dataset.mod));
+    });
+
+    [fName, fNick, fTagline].forEach((el) => {
+      el.addEventListener("input", () => setDirty(true));
+    });
+    fPrompt.addEventListener("input", () => {
+      if (isCreatingNew) setDirty(true);
+      else setAgentsMdDirty(true);
+      if (promptLenRaf) return;
+      promptLenRaf = requestAnimationFrame(() => {
+        promptLenRaf = 0;
+        promptLenEl.textContent = `${fPrompt.value.length} 字`;
+      });
+    });
+
+    [rlName, rlDesc, rlGlobs, rlBody].forEach((el) => {
+      el.addEventListener("input", () => setRuleDirty(true));
+    });
+    rlTrigger.addEventListener("change", () => {
+      syncRuleGlobsVisibility();
+      setRuleDirty(true);
+    });
+
+    document.querySelectorAll("[data-rule-tab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        activeRuleTab = b.dataset.ruleTab;
+        isCreatingRule = false;
+        selectedRuleId = "";
+        setRuleDirty(false);
+        renderRuleList();
+      });
+    });
+
+    document.getElementById("btn-new-rule").addEventListener("click", () => {
+      if (activeRuleTab === "project" && isCreatingNew) {
+        showToast("请先保存创建角色卡，再添加项目规则");
+        return;
+      }
+      isCreatingRule = true;
+      selectedRuleId = "";
+      rlName.value = "";
+      rlTrigger.value = "always_on";
+      rlDesc.value = "";
+      rlGlobs.value = "";
+      rlBody.value = "";
+      setRuleDirty(false);
+      renderRuleList();
+      rlName.focus();
+    });
+
+    async function saveCurrentAgentsMd(skipConfirm = false) {
+      const char = getSelectedChar();
+      if (!char || !char.agy_project_id) {
+        showToast("请先为角色绑定有效的 AGY 项目");
+        return false;
+      }
+      if (!skipConfirm) {
+        const ok = await askConfirm(
+          `确认保存项目说明书（AGENTS.md）？`,
+          `将把当前内容直接写回「${char.agy_project_name || char.name}」项目的 AGENTS.md（写入前系统会自动备份旧版，随时可回滚）。`,
+          "确认写入"
+        );
+        if (!ok) return false;
+      }
+      const resp = await fetch(`${BACKEND_HTTP}/api/project-agents-md`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: char.agy_project_id,
+          content: fPrompt.value,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        setAgentsMdDirty(false);
+        setAgentsMdEditMode(false);
+        showToast("已保存项目 AGENTS.md（旧版已自动备份）");
+        await loadData(selectedId);
+        return true;
+      }
+      showToast(res.error || "保存 AGENTS.md 失败");
+      return false;
+    }
+
+    btnSaveAgentsMd.addEventListener("click", () => saveCurrentAgentsMd(false));
+
+    // =========================================================================
+    // 项目说明书（AGENTS.md）Markdown 阅读预览 / 源码编辑切换
+    // =========================================================================
+    const agentsMdPreviewEl = document.getElementById("agents-md-preview");
+    const btnToggleAgentsEdit = document.getElementById("btn-toggle-agents-edit");
+    let isAgentsMdEditMode = false;
+
+    function escapeMdHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMdInline(text) {
+      let s = escapeMdHtml(text);
+      // 保留表格或段落中的 <br> 换行标签
+      s = s.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+      // 行内代码
+      s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+      // 粗体与斜体
+      s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+      return s;
+    }
+
+    function renderSimpleMarkdown(mdText) {
+      const raw = String(mdText || "").replace(/\r\n/g, "\n");
+      if (!raw.trim()) {
+        return '<div class="md-preview-empty">暂无项目说明书内容，点击右上角「编辑」即可开始编写。</div>';
+      }
+      const lines = raw.split("\n");
+      const out = [];
+      let i = 0;
+
+      const isTableSep = (line) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/.test(line);
+      const splitTableRow = (line) => {
+        let trimmed = line.trim();
+        if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+        if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
+        return trimmed.split("|").map((c) => c.trim());
+      };
+
+      while (i < lines.length) {
+        const line = lines[i];
+        const trimmed = line.trim();
+
+        if (!trimmed) {
+          i += 1;
+          continue;
+        }
+
+        // 代码块
+        if (trimmed.startsWith("```")) {
+          const codeLines = [];
+          i += 1;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) {
+            codeLines.push(escapeMdHtml(lines[i]));
+            i += 1;
+          }
+          if (i < lines.length) i += 1;
+          out.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
+          continue;
+        }
+
+        // 水平分隔线
+        if (/^([-*_]){3,}$/.test(trimmed)) {
+          out.push("<hr>");
+          i += 1;
+          continue;
+        }
+
+        // 标题
+        const hm = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (hm) {
+          const lvl = hm[1].length;
+          out.push(`<h${lvl}>${renderMdInline(hm[2])}</h${lvl}>`);
+          i += 1;
+          continue;
+        }
+
+        // 引用块（支持连续多行及内部小标题）
+        if (trimmed.startsWith(">")) {
+          const qLines = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            qLines.push(lines[i].trim().replace(/^>\s?/, ""));
+            i += 1;
+          }
+          const qHtml = qLines
+            .map((ql) => {
+              const qt = ql.trim();
+              if (!qt) return "";
+              const qhm = qt.match(/^(#{1,4})\s+(.+)$/);
+              if (qhm) return `<h${qhm[1].length}>${renderMdInline(qhm[2])}</h${qhm[1].length}>`;
+              const qlm = qt.match(/^[-*]\s+(.+)$/);
+              if (qlm) return `<div>- ${renderMdInline(qlm[1])}</div>`;
+              return `<p>${renderMdInline(qt)}</p>`;
+            })
+            .filter(Boolean)
+            .join("");
+          out.push(`<blockquote>${qHtml}</blockquote>`);
+          continue;
+        }
+
+        // Markdown 表格
+        if (trimmed.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+          const headers = splitTableRow(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].trim().includes("|") && lines[i].trim() !== "") {
+            rows.push(splitTableRow(lines[i]));
+            i += 1;
+          }
+          const thead = `<thead><tr>${headers.map((h) => `<th>${renderMdInline(h)}</th>`).join("")}</tr></thead>`;
+          const tbody = `<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${renderMdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+          out.push(`<table>${thead}${tbody}</table>`);
+          continue;
+        }
+
+        // 无序列表
+        if (/^[-*+]\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
+            items.push(`<li>${renderMdInline(lines[i].trim().replace(/^[-*+]\s+/, ""))}</li>`);
+            i += 1;
+          }
+          out.push(`<ul>${items.join("")}</ul>`);
+          continue;
+        }
+
+        // 有序列表
+        if (/^\d+\.\s+/.test(trimmed)) {
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            items.push(`<li>${renderMdInline(lines[i].trim().replace(/^\d+\.\s+/, ""))}</li>`);
+            i += 1;
+          }
+          out.push(`<ol>${items.join("")}</ol>`);
+          continue;
+        }
+
+        // 普通段落（合并连续普通文本行）
+        const para = [renderMdInline(trimmed)];
+        i += 1;
+        while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^(#{1,4}\s|>|```|[-*+]\s|\d+\.\s|([-*_]){3,}$)/.test(lines[i].trim()) &&
+          !(lines[i].trim().includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]))
+        ) {
+          para.push(renderMdInline(lines[i].trim()));
+          i += 1;
+        }
+        out.push(`<p>${para.join("<br>")}</p>`);
+      }
+      return out.join("\n");
+    }
+
+    function refreshAgentsMdPreview() {
+      agentsMdPreviewEl.innerHTML = renderSimpleMarkdown(fPrompt.value);
+    }
+
+    function setAgentsMdEditMode(editing) {
+      isAgentsMdEditMode = Boolean(editing);
+      if (isAgentsMdEditMode) {
+        agentsMdPreviewEl.style.display = "none";
+        fPrompt.style.display = "block";
+        btnToggleAgentsEdit.textContent = "完成预览";
+        btnToggleAgentsEdit.style.display = isCreatingNew ? "none" : "inline-flex";
+        btnSaveAgentsMd.style.display = isCreatingNew ? "none" : "inline-flex";
+      } else {
+        refreshAgentsMdPreview();
+        fPrompt.style.display = "none";
+        agentsMdPreviewEl.style.display = "block";
+        btnToggleAgentsEdit.textContent = "编辑";
+        btnToggleAgentsEdit.style.display = isCreatingNew ? "none" : "inline-flex";
+        btnSaveAgentsMd.style.display = isAgentsMdDirty ? "inline-flex" : "none";
+      }
+    }
+
+    btnToggleAgentsEdit.addEventListener("click", () => {
+      if (isAgentsMdEditMode) {
+        setAgentsMdEditMode(false);
+      } else {
+        setAgentsMdEditMode(true);
+        setTimeout(() => fPrompt.focus(), 20);
+      }
+    });
+
+    const rlPreviewEl = document.getElementById("rl-preview");
+    const btnToggleRuleEdit = document.getElementById("btn-toggle-rule-edit");
+    let isRuleBodyEditMode = false;
+
+    function setRuleBodyEditMode(editing) {
+      isRuleBodyEditMode = Boolean(editing);
+      if (isRuleBodyEditMode) {
+        rlPreviewEl.style.display = "none";
+        rlBody.style.display = "block";
+        btnToggleRuleEdit.textContent = "完成预览";
+        btnToggleRuleEdit.style.display = isCreatingRule ? "none" : "inline-flex";
+      } else {
+        rlPreviewEl.innerHTML = renderSimpleMarkdown(rlBody.value);
+        rlBody.style.display = "none";
+        rlPreviewEl.style.display = "block";
+        btnToggleRuleEdit.textContent = "编辑";
+        btnToggleRuleEdit.style.display = isCreatingRule ? "none" : "inline-flex";
+      }
+    }
+
+    btnToggleRuleEdit.addEventListener("click", () => {
+      if (isRuleBodyEditMode) {
+        setRuleBodyEditMode(false);
+      } else {
+        setRuleBodyEditMode(true);
+        setTimeout(() => rlBody.focus(), 20);
+      }
+    });
+
+    // =========================================================================
+    // 项目说明书（AGENTS.md）多存档与一键切换
+    // =========================================================================
+    const agentsProfilesBar = document.getElementById("agents-profiles-bar");
+    const agentsProfileListEl = document.getElementById("agents-profile-list");
+    const btnAgentsProfileNew = document.getElementById("btn-agents-profile-new");
+    const btnAgentsProfileRename = document.getElementById("btn-agents-profile-rename");
+    const btnAgentsProfileDel = document.getElementById("btn-agents-profile-del");
+    const profileNameMask = document.getElementById("profile-name-mask");
+    const profileModalTitle = document.getElementById("profile-modal-title");
+    const profileModalDesc = document.getElementById("profile-modal-desc");
+    const profileModalInput = document.getElementById("profile-modal-input");
+    const profileModalModeRow = document.getElementById("profile-modal-mode-row");
+    const profileModalCopyCur = document.getElementById("profile-modal-copy-cur");
+    const profileModalCancel = document.getElementById("profile-modal-cancel");
+    const profileModalOk = document.getElementById("profile-modal-ok");
+    let profileModalResolver = null;
+
+    function askProfileName({ title, desc, defaultName = "", showCopyOpt = false, okText = "确认保存" }) {
+      return new Promise((resolve) => {
+        profileModalTitle.textContent = title;
+        profileModalDesc.textContent = desc;
+        profileModalInput.value = defaultName;
+        profileModalModeRow.style.display = showCopyOpt ? "flex" : "none";
+        profileModalCopyCur.checked = true;
+        profileModalOk.textContent = okText;
+        profileModalResolver = resolve;
+        profileNameMask.classList.add("show");
+        setTimeout(() => {
+          profileModalInput.focus();
+          profileModalInput.select();
+        }, 30);
+      });
+    }
+    function closeProfileModal(val) {
+      profileNameMask.classList.remove("show");
+      if (profileModalResolver) {
+        const r = profileModalResolver;
+        profileModalResolver = null;
+        r(val);
+      }
+    }
+    profileModalCancel.addEventListener("click", () => closeProfileModal(null));
+    profileModalOk.addEventListener("click", () => {
+      const name = profileModalInput.value.trim();
+      if (!name) {
+        showToast("请输入存档名称");
+        profileModalInput.focus();
+        return;
+      }
+      closeProfileModal({ name, copyCurrent: Boolean(profileModalCopyCur.checked) });
+    });
+    profileModalInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        profileModalOk.click();
+      } else if (e.key === "Escape") {
+        closeProfileModal(null);
+      }
+    });
+
+    function renderAgentsMdProfiles(char) {
+      if (!char || !char.agy_project_id) {
+        agentsProfilesBar.classList.remove("show");
+        agentsProfileListEl.innerHTML = "";
+        return;
+      }
+      const profiles = Array.isArray(char.agents_md_profiles) ? char.agents_md_profiles : [];
+      const activeId = String(char.active_agents_profile_id || "");
+      agentsProfilesBar.classList.add("show");
+      agentsProfileListEl.innerHTML = "";
+
+      for (const p of profiles) {
+        const isActive = p.id === activeId || Boolean(p.is_active);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `agents-profile-chip${isActive ? " active" : ""}`;
+        btn.title = p.description ? `${p.description}（${p.char_count || 0} 字）` : `${p.name}（${p.char_count || 0} 字）`;
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = p.name;
+        btn.appendChild(nameSpan);
+        if (isActive) {
+          const tag = document.createElement("span");
+          tag.className = "agents-profile-tag";
+          tag.textContent = "使用中";
+          btn.appendChild(tag);
+        }
+        btn.addEventListener("click", async () => {
+          if (isActive) return;
+          if (isAgentsMdDirty) {
+            const ok = await askConfirm(
+              "当前说明书有未保存改动",
+              `切换去「${p.name}」会用目标存档覆盖编辑框并同步写入 AGENTS.md，当前未保存的编辑将不会保留。确定切换吗？`,
+              "确认切换"
+            );
+            if (!ok) return;
+          }
+          try {
+            const resp = await fetch(`${BACKEND_HTTP}/api/project-agents-md/profiles/switch`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                project_id: char.agy_project_id,
+                profile_id: p.id,
+              }),
+            });
+            const res = await resp.json();
+            if (res.ok) {
+              setAgentsMdDirty(false);
+              showToast(`已切换到「${p.name}」并同步写入 AGENTS.md`);
+              await loadData(selectedId);
+            } else {
+              showToast(res.error || "切换存档失败");
+            }
+          } catch (err) {
+            showToast("切换存档请求失败");
+          }
+        });
+        agentsProfileListEl.appendChild(btn);
+      }
+
+      const activeProf = profiles.find((x) => x.id === activeId || x.is_active);
+      if (char.agents_md_exists && activeProf) {
+        agentsMdPathEl.textContent = `同步文件：${char.agents_md_path}  |  当前存档：${activeProf.name}`;
+      }
+      btnAgentsProfileDel.disabled = profiles.length <= 1;
+      btnAgentsProfileDel.style.opacity = profiles.length <= 1 ? "0.42" : "1";
+    }
+
+    btnAgentsProfileNew.addEventListener("click", async () => {
+      const char = getSelectedChar();
+      if (!char || !char.agy_project_id) {
+        showToast("请先为角色绑定有效的 AGY 项目");
+        return;
+      }
+      const picked = await askProfileName({
+        title: "新建项目说明书存档",
+        desc: `将为「${char.agy_project_name || char.name}」新增一套可随时切换的 AGENTS.md 存档，创建后自动切换启用。`,
+        defaultName: "",
+        showCopyOpt: true,
+        okText: "创建并启用",
+      });
+      if (!picked) return;
+      const content = picked.copyCurrent ? fPrompt.value : `# AGENTS.md\n\n## 当前模式：${picked.name}\n\n`;
+      const resp = await fetch(`${BACKEND_HTTP}/api/project-agents-md/profiles/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: char.agy_project_id,
+          name: picked.name,
+          content,
+          activate: true,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        setAgentsMdDirty(false);
+        showToast(`已新建并启用存档「${picked.name}」`);
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "新建存档失败");
+      }
+    });
+
+    btnAgentsProfileRename.addEventListener("click", async () => {
+      const char = getSelectedChar();
+      if (!char || !char.agy_project_id) return;
+      const profiles = Array.isArray(char.agents_md_profiles) ? char.agents_md_profiles : [];
+      const activeProf = profiles.find((x) => x.id === char.active_agents_profile_id || x.is_active);
+      if (!activeProf) return;
+      const picked = await askProfileName({
+        title: "重命名当前存档",
+        desc: `修改当前激活存档「${activeProf.name}」的显示名称。`,
+        defaultName: activeProf.name,
+        showCopyOpt: false,
+        okText: "保存名称",
+      });
+      if (!picked) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/project-agents-md/profiles/save`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: char.agy_project_id,
+          profile_id: activeProf.id,
+          name: picked.name,
+          content: null,
+          activate: true,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        showToast(`已重命名为「${picked.name}」`);
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "重命名失败");
+      }
+    });
+
+    btnAgentsProfileDel.addEventListener("click", async () => {
+      const char = getSelectedChar();
+      if (!char || !char.agy_project_id) return;
+      const profiles = Array.isArray(char.agents_md_profiles) ? char.agents_md_profiles : [];
+      if (profiles.length <= 1) {
+        showToast("至少需要保留 1 个存档");
+        return;
+      }
+      const activeProf = profiles.find((x) => x.id === char.active_agents_profile_id || x.is_active);
+      if (!activeProf) return;
+      const ok = await askConfirm(
+        `确认删除存档「${activeProf.name}」？`,
+        "删除后将自动切回剩余的第一个存档并同步写入 AGENTS.md（原有 AGENTS.md 仍可在备份记录中找回）。",
+        "确认删除"
+      );
+      if (!ok) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/project-agents-md/profiles`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: char.agy_project_id,
+          profile_id: activeProf.id,
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        setAgentsMdDirty(false);
+        showToast(`已删除存档「${activeProf.name}」`);
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "删除存档失败");
+      }
+    });
+
+    async function saveCurrentRule(skipConfirm = false) {
+      const name = rlName.value.trim();
+      if (!name) { showToast("请填写规则文件名"); return false; }
+      const targetLabel = activeRuleTab === "project" ? "当前项目的 .agents/rules 目录" : "全局规则库 ~/.gemini/config/rules";
+      if (!skipConfirm) {
+        const ok = await askConfirm(
+          `确认保存规则「${name}.md」？`,
+          `将写入 ${targetLabel}（若已存在旧版，写入前会自动备份防丢）。`,
+          "确认保存"
+        );
+        if (!ok) return false;
+      }
+      const char = getSelectedChar();
+      const pid = activeRuleTab === "project" ? (char ? char.agy_project_id : "") : "";
+      const resp = await fetch(`${BACKEND_HTTP}/api/rules`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope: activeRuleTab,
+          project_id: pid,
+          id: isCreatingRule ? name : (selectedRuleId || name),
+          name,
+          trigger: rlTrigger.value || "always_on",
+          description: rlDesc.value.trim(),
+          globs: rlGlobs.value.trim(),
+          body: rlBody.value.trim(),
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok && res.rule) {
+        isCreatingRule = false;
+        selectedRuleId = res.rule.id;
+        setRuleDirty(false);
+        setRuleBodyEditMode(false);
+        showToast(`规则「${res.rule.id}.md」已保存并完成防丢备份`);
+        await loadData(selectedId);
+        return true;
+      }
+      showToast(res.error || "保存规则失败");
+      return false;
+    }
+
+    btnSaveRule.addEventListener("click", () => saveCurrentRule(false));
+
+    btnDeleteRule.addEventListener("click", async () => {
+      if (!selectedRuleId || isCreatingRule) return;
+      const ok = await askConfirm(
+        `确认删除规则「${selectedRuleId}.md」？`,
+        "删除前系统会自动留存一份备份到历史记录中，后续仍可从备份恢复。",
+        "确认删除"
+      );
+      if (!ok) return;
+      const char = getSelectedChar();
+      const pid = activeRuleTab === "project" ? (char ? char.agy_project_id : "") : "";
+      const url = `${BACKEND_HTTP}/api/rules?scope=${encodeURIComponent(activeRuleTab)}&rule_id=${encodeURIComponent(selectedRuleId)}&project_id=${encodeURIComponent(pid)}`;
+      const resp = await fetch(url, { method: "DELETE" });
+      const res = await resp.json();
+      if (res.ok) {
+        setRuleDirty(false);
+        showToast("已删除该规则（旧版已自动备份）");
+        selectedRuleId = "";
+        await loadData(selectedId);
+      } else {
+        showToast("删除规则失败");
+      }
+    });
+
+    [agDesc, agPrompt].forEach((el) => {
+      el.addEventListener("input", () => setAgentDirty(true));
+    });
+    [agInheritMcp, agInheritCust, agSubagent, agCmdPolicy, agModel].forEach((el) => {
+      el.addEventListener("change", () => setAgentDirty(true));
+    });
+    agToolsToggle.addEventListener("click", () => {
+      agToolsGrid.classList.toggle("collapsed");
+      updateAgentToolsSummary();
+    });
+
+    [skName, skDesc, skBody].forEach((el) => {
+      el.addEventListener("input", () => setSkillDirty(true));
+    });
+
+    document.querySelectorAll(".scope-card").forEach((b) => {
+      b.addEventListener("click", () => {
+        currentScope = b.dataset.scope;
+        setDirty(true);
+        renderScopeUI();
+      });
+    });
+
+    fProject.addEventListener("change", () => {
+      setDirty(true);
+      updateProjectPathHint();
+      renderScopeUI();
+    });
+
+    fBaseAgent.addEventListener("change", () => {
+      setDirty(true);
+      syncAgentEditor();
+    });
+
+    async function saveCurrentAgent(skipConfirm = false) {
+      const aid = fBaseAgent.value;
+      if (!aid) return true;
+      if (!skipConfirm) {
+        const ok = await askConfirm(
+          `确认修改 AGY 主 Agent「${aid}」？`,
+          "将把当前简介、能力开关、工具勾选与正文指令同步写回本机 AGY 的 .md 文件（写入前会自动保存一份历史备份）。",
+          "确认修改"
+        );
+        if (!ok) return false;
+      }
+      const resp = await fetch(`${BACKEND_HTTP}/api/agy-agents/${encodeURIComponent(aid)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: agDesc.value.trim(),
+          system_prompt: agPrompt.value.trim(),
+          meta_patch: {
+            inheritMcp: agInheritMcp.checked,
+            inheritCustomizations: agInheritCust.checked,
+            subagent: agSubagent.checked,
+            commandExecutionPolicy: agCmdPolicy.value,
+            model: agModel.value,
+            tools: Array.from(currentAgentTools),
+          },
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        setAgentDirty(false);
+        showToast("已保存主 Agent 到 AGY（旧版已自动备份）");
+        await loadData(selectedId);
+        return true;
+      }
+      showToast(res.error || "保存失败");
+      return false;
+    }
+
+    btnSaveAgentMd.addEventListener("click", () => saveCurrentAgent(false));
+
+    document.querySelectorAll("[data-skill-tab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        activeSkillTab = b.dataset.skillTab;
+        isCreatingSkill = false;
+        selectedSkillId = "";
+        setSkillDirty(false);
+        renderSkillList();
+      });
+    });
+
+    document.getElementById("btn-new-skill").addEventListener("click", () => {
+      if (activeSkillTab === "project" && isCreatingNew) {
+        showToast("请先保存创建角色卡，再添加项目技能");
+        return;
+      }
+      isCreatingSkill = true;
+      selectedSkillId = "";
+      skName.value = "";
+      skDesc.value = "";
+      skBody.value = "";
+      setSkillDirty(false);
+      renderSkillList();
+      skName.focus();
+    });
+
+    async function saveCurrentSkill(skipConfirm = false) {
+      const name = skName.value.trim();
+      if (!name) { showToast("请填写技能名称"); return false; }
+      const targetLabel = activeSkillTab === "project" ? "当前项目的 .agents/skills 目录" : "全局公共技能库";
+      if (!skipConfirm) {
+        const ok = await askConfirm(
+          `确认保存技能「${name}」？`,
+          `将写入 ${targetLabel}（若已存在旧版，写入前会自动备份防丢）。`,
+          "确认保存"
+        );
+        if (!ok) return false;
+      }
+      const char = getSelectedChar();
+      const pid = activeSkillTab === "project" ? (char ? char.agy_project_id : "") : "";
+      const resp = await fetch(`${BACKEND_HTTP}/api/skills`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope: activeSkillTab,
+          project_id: pid,
+          id: isCreatingSkill ? name : (selectedSkillId || name),
+          name,
+          description: skDesc.value.trim(),
+          body: skBody.value.trim(),
+        }),
+      });
+      const res = await resp.json();
+      if (res.ok && res.skill) {
+        isCreatingSkill = false;
+        selectedSkillId = res.skill.id;
+        setSkillDirty(false);
+        showToast(`技能「${name}」已保存并完成防丢备份`);
+        await loadData(selectedId);
+        return true;
+      }
+      showToast(res.error || "保存技能失败");
+      return false;
+    }
+
+    document.getElementById("btn-save-skill").addEventListener("click", () => saveCurrentSkill(false));
+
+    btnDeleteSkill.addEventListener("click", async () => {
+      if (!selectedSkillId || isCreatingSkill) return;
+      const ok = await askConfirm(
+        `确认删除技能「${selectedSkillId}」？`,
+        "删除前系统会自动留存一份备份到历史记录中，后续仍可从备份恢复。",
+        "确认删除"
+      );
+      if (!ok) return;
+      const char = getSelectedChar();
+      const pid = activeSkillTab === "project" ? (char ? char.agy_project_id : "") : "";
+      const url = `${BACKEND_HTTP}/api/skills?scope=${encodeURIComponent(activeSkillTab)}&skill_id=${encodeURIComponent(selectedSkillId)}&project_id=${encodeURIComponent(pid)}`;
+      const resp = await fetch(url, { method: "DELETE" });
+      const res = await resp.json();
+      if (res.ok) {
+        setSkillDirty(false);
+        showToast("已删除该技能（旧版已自动备份）");
+        selectedSkillId = "";
+        await loadData(selectedId);
+      } else {
+        showToast("删除技能失败");
+      }
+    });
+
+    async function saveCurrentRole(skipConfirm = false) {
+      const name = fName.value.trim();
+      if (!name) { showToast("请填写角色名字"); return false; }
+      const willAlsoSaveAgentsMd = !isCreatingNew && isAgentsMdDirty;
+      if (!skipConfirm) {
+        const ok = await askConfirm(
+          isCreatingNew ? `确认新建角色「${name}」？` : `确认修改角色「${name}」？`,
+          isCreatingNew
+            ? "将新建角色卡并自动在 AGY 创建独立项目，同时按四层框架初始化 AGENTS.md、.agents/rules 与 .agents/skills，并留存初始默认基线。"
+            : (willAlsoSaveAgentsMd
+              ? "将同步保存角色基础配置与项目 AGENTS.md（修改前系统会自动备份旧版，随时可回滚）。"
+              : "修改前系统会自动保存一份历史备份，随时可在「备份与恢复」里回滚或恢复默认。"),
+          isCreatingNew ? "确认创建" : "确认修改"
+        );
+        if (!ok) return false;
+      }
+      const curChar = getSelectedChar();
+      const payload = {
+        id: isCreatingNew ? null : selectedId,
+        name,
+        nickname_for_user: fNick.value.trim() || "主人",
+        tagline: fTagline.value.trim(),
+        system_prompt: isCreatingNew ? fPrompt.value.trim() : (curChar ? (curChar.system_prompt || "") : ""),
+        agents_md_content: (isCreatingNew || willAlsoSaveAgentsMd) ? fPrompt.value.trim() : null,
+        agy_project_id: fProject.value || "__auto_new__",
+        project_scope: currentScope,
+        allowed_project_ids: Array.from(currentAllowedProjects),
+        base_agent: fBaseAgent.value || "",
+        bound_skin_id: fBoundSkin ? (fBoundSkin.value || "") : "",
+        disabled_global_skills: Array.from(currentDisabledGlobal),
+        disabled_project_skills: Array.from(currentDisabledProject),
+      };
+      const resp = await fetch(`${BACKEND_HTTP}/api/characters`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await resp.json();
+      if (res.ok && res.character) {
+        const wasNew = isCreatingNew;
+        isCreatingNew = false;
+        setDirty(false);
+        if (willAlsoSaveAgentsMd) setAgentsMdDirty(false);
+        showToast(
+          wasNew
+            ? `已创建角色「${res.character.name}」并生成项目 AGENTS.md，可继续在 3/4/5 标签页补齐主 Agent、规则与技能`
+            : `已保存角色「${res.character.name}」（旧版已自动备份）`
+        );
+        await loadData(res.character.id);
+        return true;
+      }
+      showToast(res.error || "保存失败");
+      return false;
+    }
+
+    btnSaveRole.addEventListener("click", () => saveCurrentRole(false));
+    btnSaveIdentity.addEventListener("click", () => saveCurrentRole(false));
+
+    btnSwitchRole.addEventListener("click", async () => {
+      if (isCreatingNew || !selectedId) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/brain/switch-character`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ character_id: selectedId }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        const targetChar = characters.find((c) => c.id === selectedId);
+        if (targetChar && targetChar.bound_skin_id && window.hajimiAPI && window.hajimiAPI.switchSkin) {
+          window.hajimiAPI.switchSkin(targetChar.bound_skin_id);
+        }
+        showToast(`已切换到角色「${res.status.active_character_name}」（独立上下文）`);
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "切换失败");
+      }
+    });
+
+    btnSwitchPersona.addEventListener("click", async () => {
+      if (isCreatingNew || !selectedId) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/brain/switch-persona`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ persona_id: selectedId }),
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        showToast(`已热切换人格为「${res.status.active_persona_name}」（保留当前对话）`);
+        await loadData(selectedId);
+      } else {
+        showToast(res.error || "切换人格失败");
+      }
+    });
+
+    btnDeleteRole.addEventListener("click", async () => {
+      const char = getSelectedChar();
+      if (!char || !char.deletable) return;
+      const ok = await askConfirm(
+        `确认删除角色「${char.name}」？`,
+        "删除前系统会自动保存一份备份到历史记录，防止误删丢失。",
+        "确认删除"
+      );
+      if (!ok) return;
+      const resp = await fetch(`${BACKEND_HTTP}/api/characters/${encodeURIComponent(char.id)}`, { method: "DELETE" });
+      const res = await resp.json();
+      if (res.ok) {
+        setDirty(false);
+        showToast(`已删除角色「${char.name}」（已自动备份）`);
+        selectedId = "";
+        await loadData();
+      } else {
+        showToast("删除失败");
+      }
+    });
+
+    btnPin.addEventListener("click", () => {
+      isPinned = !isPinned;
+      btnPin.classList.toggle("active", isPinned);
+      btnPin.textContent = isPinned ? "置顶" : "未置顶";
+      window.hajimiAPI.setStudioPinned(isPinned);
+    });
+    btnClose.addEventListener("click", () => {
+      guardUnsavedThen(() => window.hajimiAPI.closeStudioWindow());
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (confirmMask.classList.contains("show")) {
+        confirmCancelBtn.click();
+        return;
+      }
+      if (unsavedMask.classList.contains("show")) {
+        closeUnsavedModal("cancel");
+        return;
+      }
+      if (backupMask.classList.contains("show")) {
+        backupMask.classList.remove("show");
+        return;
+      }
+      guardUnsavedThen(() => window.hajimiAPI.closeStudioWindow());
+    });
+
+    window.hajimiAPI.onStudioState((st) => {
+      if (!st) return;
+      if (typeof st.pinned === "boolean") {
+        isPinned = st.pinned;
+        btnPin.classList.toggle("active", isPinned);
+        btnPin.textContent = isPinned ? "置顶" : "未置顶";
+      }
+      if (st.visible) loadData(selectedId || null);
+    });
+    window.hajimiAPI.onSettingsUpdated((prefs) => {
+      if (prefs && prefs.font) window.applyHajimiFont(prefs.font);
+    });
+
+    loadData();
+  </script>
+</body>
+</html>

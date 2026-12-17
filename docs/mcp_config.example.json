@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "hajimi_avatar": {
+      "command": "<YOUR_HAJIMIPET_DIR>/backend/.venv/Scripts/python.exe",
+      "args": [
+        "<YOUR_HAJIMIPET_DIR>/scripts/avatar_mcp.py"
+      ]
+    },
+    "moss_voice": {
+      "command": "<YOUR_HAJIMIPET_DIR>/backend/.venv/Scripts/python.exe",
+      "args": [
+        "<YOUR_HAJIMIPET_DIR>/scripts/moss_voice_mcp.py"
+      ]
+    }
+  }
+}

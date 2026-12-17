@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "skin_id": "hajimi-official",
+  "name": "哈基米·星光猫耳 (原版)",
+  "driver_type": "media",
+  "generated_at": "2026-12-17T06:18:23.227183+00:00",
+  "capabilities": {
+    "expressions": [],
+    "actions": [],
+    "parts": [],
+    "props": [
+      "hand",
+      "feather",
+      "wand",
+      "whip"
+    ]
+  },
+  "quirks": {},
+  "diagnostics": [
+    "未检测到 .model3.json，按媒体立绘模式运行"
+  ]
+}

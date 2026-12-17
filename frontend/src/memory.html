@@ -1,0 +1,2677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>独立记忆本</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: transparent;
+      font-family: var(--pet-font, "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif);
+      color: var(--pet-text-color, #2e1852);
+    }
+    .frame { width: 100%; height: 100%; padding: 8px 10px 10px 8px; display: flex; }
+    .panel {
+      width: 100%; height: 100%;
+      background: linear-gradient(160deg, #fffbfe 0%, #faf0ff 55%, #ffeef8 100%);
+      border: 2.5px solid #3d2466;
+      border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px;
+      box-shadow: 3.5px 4px 0 rgba(61, 36, 102, 0.90), inset 0 1px 0 #ffffff;
+      display: flex; flex-direction: column; overflow: hidden; position: relative;
+    }
+    .header {
+      -webkit-app-region: drag;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px 8px;
+      border-bottom: 1.5px dashed rgba(124, 58, 237, 0.25);
+      gap: 6px; flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .title-svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .title-text { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+    .iso-badge {
+      font-size: 9.8px; padding: 1.5px 7px; border-radius: 999px;
+      border: 1.4px solid #3d2466; background: #ecfdf5; color: #065f46; font-weight: 600;
+      white-space: nowrap;
+    }
+    .header-actions { -webkit-app-region: no-drag; display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .icon-pill {
+      height: 24px; padding: 0 8px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 10.8px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      box-shadow: 1.5px 1.8px 0 rgba(61, 36, 102, 0.85);
+    }
+    .icon-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
+    .icon-pill:hover { background: #f5ebff; transform: translateY(-1px); }
+    .icon-pill.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .icon-pill.close-btn { width: 24px; padding: 0; }
+
+    /* 活体记忆总控栏 */
+    .living-bar {
+      margin: 7px 11px 4px; padding: 7px 10px;
+      border-radius: 14px; border: 1.8px solid #3d2466;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 2px 2.2px 0 rgba(61, 36, 102, 0.22);
+      display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    }
+    .living-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; flex-wrap: wrap;
+    }
+    .switch-wrap {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      font-size: 11.5px; font-weight: 700; color: #3d2466;
+    }
+    .comic-toggle {
+      position: relative; width: 34px; height: 19px; border-radius: 999px;
+      border: 1.8px solid #3d2466; background: #ede9fe; cursor: pointer;
+      transition: background 0.18s ease; flex-shrink: 0;
+    }
+    .comic-toggle::after {
+      content: ""; position: absolute; top: 1.5px; left: 2px;
+      width: 12.5px; height: 12.5px; border-radius: 50%;
+      background: #ffffff; border: 1.5px solid #3d2466;
+      transition: transform 0.18s ease;
+    }
+    .comic-toggle.on { background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); }
+    .comic-toggle.on::after { transform: translateX(14px); }
+
+    .living-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .mini-chip-btn {
+      height: 23px; padding: 0 8px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #ffffff; color: #3d2466; font-family: inherit; font-size: 10.6px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      box-shadow: 1.2px 1.4px 0 rgba(61, 36, 102, 0.65);
+    }
+    .mini-chip-btn:hover { background: #f5ebff; }
+    .mini-chip-btn.accent {
+      background: linear-gradient(135deg, #f3e8ff 0%, #fce7f3 100%); color: #5b21b6;
+    }
+    .mini-chip-btn svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+    .living-sub {
+      display: none; flex-direction: column; gap: 6px;
+      padding-top: 6px; border-top: 1.2px dashed rgba(124, 58, 237, 0.28);
+      font-size: 11px;
+    }
+    .living-sub.open { display: flex; }
+    .sub-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .sub-hint { font-size: 10.2px; color: #6d558c; line-height: 1.45; }
+    .engine-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      padding: 6px 8px; border-radius: 10px; background: #faf5ff;
+      border: 1.4px solid rgba(61, 36, 102, 0.32);
+    }
+    .mini-input {
+      height: 24px; padding: 0 7px; border-radius: 8px; border: 1.5px solid #3d2466;
+      background: #ffffff; color: #2e1852; font-family: inherit; font-size: 10.8px;
+      outline: none; width: 100%; user-select: text;
+    }
+
+    /* 页签 + 筛选栏 */
+    .tabs-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 11px 4px; gap: 6px; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .tab-group { display: flex; align-items: center; gap: 5px; }
+    .tab-btn {
+      height: 26px; padding: 0 11px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: #ffffff; color: #3d2466; font-family: inherit; font-size: 11.2px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      box-shadow: 1.4px 1.6px 0 rgba(61, 36, 102, 0.72);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .badge-num {
+      padding: 0 5px; min-width: 16px; height: 15px; border-radius: 999px;
+      background: #fce7f3; color: #9d174d; border: 1.2px solid #3d2466;
+      font-size: 9.8px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: none !important;
+    }
+    .index-stat {
+      font-size: 10px; color: #6b538a; background: rgba(243, 232, 255, 0.75);
+      padding: 2px 7px; border-radius: 999px; border: 1.2px solid rgba(61, 36, 102, 0.35);
+    }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 4px 11px 6px; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .pill-btn {
+      height: 24px; padding: 0 9px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 10.8px; font-weight: 600; cursor: pointer;
+      box-shadow: 1.2px 1.4px 0 rgba(61, 36, 102, 0.65);
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .mini-select {
+      height: 24px; padding: 0 7px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 10.8px; font-weight: 600; outline: none; cursor: pointer;
+    }
+    .btn-primary {
+      height: 25px; padding: 0 11px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+      box-shadow: 1.6px 2px 0 rgba(61, 36, 102, 0.88);
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      height: 24px; padding: 0 9px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 10.8px; font-weight: 600; cursor: pointer;
+    }
+
+    .editor-box {
+      margin: 2px 11px 6px; padding: 9px 10px; border-radius: 14px;
+      border: 2px solid #3d2466; background: #ffffff;
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.28);
+      display: none; flex-direction: column; gap: 7px; flex-shrink: 0;
+    }
+    .editor-box.open { display: flex; }
+    .field-textarea {
+      width: 100%; min-height: 58px; max-height: 115px; resize: vertical;
+      border: 1.6px solid #3d2466; border-radius: 10px; padding: 6px 8px;
+      font-family: inherit; font-size: 11.5px; line-height: 1.48;
+      color: var(--pet-text-color, #2e1852); background: #fdfaff; outline: none; user-select: text;
+    }
+    .form-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .form-label { font-size: 11px; font-weight: 700; color: #4c2882; }
+
+    .list-wrap {
+      flex: 1; overflow-y: auto; padding: 4px 11px 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .mem-card {
+      padding: 8px 10px; border-radius: 14px; border: 2px solid #3d2466; background: #ffffff;
+      box-shadow: 2px 2.4px 0 rgba(61, 36, 102, 0.22);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .mem-card.pinned {
+      background: linear-gradient(135deg, #faf0ff 0%, #fff0f7 100%);
+      border-color: #9333ea;
+    }
+    .mem-card.draft-card {
+      background: linear-gradient(135deg, #fffdf5 0%, #fdf4ff 100%);
+      border-style: dashed;
+    }
+    .mem-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mem-tags { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tag-chip {
+      font-size: 9.8px; padding: 1px 6.5px; border-radius: 999px;
+      border: 1.3px solid #3d2466; background: #f5ebff; color: #5b21b6; font-weight: 600;
+    }
+    .tag-chip.global { background: #fce7f3; color: #9d174d; }
+    .tag-chip.exclusive { background: #e0f2fe; color: #1e3a8a; }
+    .tag-chip.src-auto { background: #ecfdf5; color: #065f46; }
+    .tag-chip.src-import { background: #fef3c7; color: #92400e; }
+    .tag-chip.src-manual { background: #f3f4f6; color: #374151; }
+    .mem-content {
+      font-size: 12px; line-height: 1.5; color: var(--pet-text-color, #2e1852);
+      white-space: pre-wrap; word-break: break-word; user-select: text;
+    }
+    .mem-reason {
+      font-size: 10.4px; color: #7c5ca3; background: #faf5ff;
+      padding: 3px 7px; border-radius: 8px; border-left: 2.5px solid #c084fc;
+    }
+    .conflict-box {
+      font-size: 10.4px; color: #92400e; background: #fffbeb;
+      padding: 4px 7px; border-radius: 8px; border: 1.2px dashed #d97706;
+    }
+    .mem-ops { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .mini-btn {
+      width: 22px; height: 22px; border-radius: 7px;
+      border: 1.4px solid rgba(61, 36, 102, 0.45); background: #ffffff; color: #3d2466;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mini-btn svg { width: 12px; height: 12px; }
+    .mini-btn:hover { background: #f3e8ff; border-color: #3d2466; }
+    .mini-btn.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important;
+    }
+    .mini-btn.danger-confirm {
+      width: auto; padding: 0 6px; font-family: inherit; font-size: 10px; font-weight: 700;
+      background: #db2777; border-color: #3d2466; color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: none !important;
+    }
+    .empty-state {
+      text-align: center; padding: 32px 18px; color: #7c649c; font-size: 11.8px; line-height: 1.65;
+    }
+
+    /* 角色眼中的我（角色主观印象卡片） */
+    .imp-card {
+      padding: 13px 14px; border-radius: 16px; border: 2px solid #3d2466;
+      background: linear-gradient(145deg, #fffafd 0%, #f8f0ff 100%);
+      box-shadow: 2.4px 2.8px 0 rgba(61, 36, 102, 0.25);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .imp-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .imp-title {
+      font-size: 13.5px; font-weight: 800; color: #3d2466;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .imp-tone {
+      font-size: 10.6px; font-weight: 600; color: #9d174d;
+      background: #fce7f3; border: 1.3px solid #3d2466;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .imp-tags { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .imp-body {
+      font-size: 12.4px; line-height: 1.75; color: var(--pet-text-color, #2e1852);
+      white-space: pre-wrap; word-break: break-word; user-select: text;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.4px dashed rgba(61, 36, 102, 0.32);
+    }
+    .imp-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 10.2px; color: #7c649c;
+    }
+    .imp-input {
+      width: 100%; height: 28px; border: 1.6px solid #3d2466; border-radius: 9px;
+      padding: 0 9px; font-family: inherit; font-size: 11.4px;
+      color: var(--pet-text-color, #2e1852); background: #fdfaff; outline: none;
+    }
+
+    /* 手绘弹窗（历史导入向导 / 备份与回滚） */
+    .modal-mask {
+      position: absolute; inset: 0; background: rgba(46, 24, 82, 0.36);
+      display: none; align-items: center; justify-content: center;
+      padding: 14px; z-index: 25;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-card {
+      width: 100%; max-height: 92%;
+      background: linear-gradient(160deg, #fffbfe 0%, #faf0ff 60%, #ffeef8 100%);
+      border: 2.4px solid #3d2466; border-radius: 18px;
+      box-shadow: 3.5px 4px 0 rgba(61, 36, 102, 0.9);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head {
+      padding: 9px 12px; border-bottom: 1.5px dashed rgba(124, 58, 237, 0.28);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; font-weight: 700;
+    }
+    .modal-body {
+      padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      font-size: 11.5px;
+    }
+    .modal-foot {
+      padding: 8px 12px; border-top: 1.5px dashed rgba(124, 58, 237, 0.25);
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    }
+    .proj-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: 10px; border: 1.5px solid rgba(61, 36, 102, 0.35);
+      background: #ffffff; cursor: pointer;
+    }
+    .proj-item.checked { background: #f5ebff; border-color: #9333ea; }
+    .proj-check { accent-color: #9333ea; width: 14px; height: 14px; cursor: pointer; }
+    .est-box {
+      padding: 8px 10px; border-radius: 12px; border: 1.8px solid #3d2466;
+      background: #fffbeb; color: #78350f; font-size: 11.2px; line-height: 1.55;
+    }
+    .est-box.free { background: #ecfdf5; color: #065f46; }
+    .ckpt-box {
+      display: none; flex-direction: column; gap: 6px;
+      padding: 8px 10px; border-radius: 12px; border: 2px solid #9333ea;
+      background: linear-gradient(135deg, #faf5ff 0%, #fff0f7 100%);
+      color: #3d2466; font-size: 11px; line-height: 1.5;
+    }
+    .ckpt-box.show { display: flex; }
+    .log-panel {
+      display: none; flex-direction: column; gap: 4px;
+      max-height: 115px; overflow-y: auto;
+      padding: 6px 8px; border-radius: 10px;
+      border: 1.4px solid rgba(61, 36, 102, 0.35);
+      background: #fdfaff; font-size: 10.3px; line-height: 1.45;
+    }
+    .log-panel.open { display: flex; }
+    .log-line { display: flex; gap: 5px; align-items: flex-start; word-break: break-word; }
+    .log-tag {
+      padding: 0 5px; border-radius: 999px; font-size: 9.4px; font-weight: 700;
+      border: 1px solid #3d2466; flex-shrink: 0;
+    }
+    .log-tag.ok { background: #ecfdf5; color: #065f46; }
+    .log-tag.skip { background: #fef3c7; color: #92400e; }
+    .log-tag.error { background: #ffe4e6; color: #be123c; }
+    .log-tag.info { background: #f3e8ff; color: #5b21b6; }
+    .prog-track {
+      width: 100%; height: 10px; border-radius: 999px; border: 1.5px solid #3d2466;
+      background: #f3e8ff; overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #9333ea, #db2777);
+      transition: width 0.25s ease;
+    }
+    .snap-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; border-radius: 10px; border: 1.5px solid rgba(61, 36, 102, 0.35);
+      background: #ffffff;
+    }
+
+    .task-card {
+      padding: 10px 12px; border-radius: 14px;
+      border: 1.8px solid #3d2466; background: #ffffff;
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.14);
+      display: flex; flex-direction: column; gap: 6px;
+      transition: opacity 0.16s ease, background 0.16s ease;
+    }
+    .task-card.paused {
+      opacity: 0.7;
+      background: #faf8fc;
+      border-style: dashed;
+    }
+    .task-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .task-title-wrap {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0;
+    }
+    .task-title {
+      font-size: 12.5px; font-weight: 700; color: #2b1846;
+    }
+    .task-body {
+      font-size: 12px; line-height: 1.6; color: #3d2466; white-space: pre-wrap; word-break: break-word;
+    }
+    .task-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 10.5px; color: #7c6899;
+    }
+    .tag-chip.task-on { background: #ecfdf5; color: #065f46; border-color: #059669; }
+    .tag-chip.task-off { background: #f3f0f7; color: #7c6899; border-color: #b7a8cc; }
+
+    .imp-rewrite-quote {
+      padding: 10px 12px; border-radius: 13px;
+      border: 1.5px dashed rgba(147, 51, 234, 0.55);
+      background: linear-gradient(135deg, #fdf7ff 0%, #fff4fa 100%);
+      color: #3d2466; font-size: 12px; line-height: 1.7;
+    }
+    .imp-rewrite-textarea {
+      width: 100%; min-height: 76px; resize: vertical;
+      border-radius: 11px; border: 1.8px solid #3d2466;
+      padding: 8px 10px; font-family: inherit; font-size: 12px; line-height: 1.55;
+      color: #2b1846; background: #ffffff; outline: none;
+    }
+    .imp-rewrite-textarea:focus {
+      border-color: #9333ea;
+      box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.16);
+    }
+
+    .toast {
+      position: absolute; left: 50%; bottom: 14px;
+      transform: translateX(-50%) translateY(8px);
+      padding: 5px 13px; border-radius: 999px; border: 2px solid #3d2466;
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      font-size: 11.5px; font-weight: 600; box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.85);
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap; -webkit-text-stroke: 0px transparent !important;
+      text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important; z-index: 40;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  
+    /* 全局四原则增强：激活态双重视觉编码（亮绿状态指示灯 + 按压微回弹） */
+    .icon-pill:active, .pill-btn:active, .tab-btn:active, .comic-toggle:active {
+      transform: scale(0.94) !important;
+    }
+    .icon-pill.active::before {
+      content: "";
+      display: inline-block;
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      background: #bef264;
+      margin-right: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 0 1.2px rgba(61, 36, 102, 0.45);
+    }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="panel">
+      <div class="header">
+        <div class="header-left">
+          <svg class="title-svg" viewBox="0 0 24 24" fill="none">
+            <path d="M5 4.5 C5 3.4 5.9 2.5 7 2.5 H17.5 C18.6 2.5 19.5 3.4 19.5 4.5 V19.5 C19.5 20.6 18.6 21.5 17.5 21.5 H7 C5.9 21.5 5 20.6 5 19.5 Z" fill="#f3e8ff" stroke="#3d2466" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12.2 15.2 C10.4 13.7 8.8 12.4 8.8 10.7 C8.8 9.5 9.7 8.6 10.8 8.6 C11.4 8.6 11.9 8.9 12.2 9.4 C12.5 8.9 13 8.6 13.6 8.6 C14.7 8.6 15.6 9.5 15.6 10.7 C15.6 12.4 14 13.7 12.2 15.2 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/>
+          </svg>
+          <span class="title-text">独立记忆本</span>
+          <span class="iso-badge">隔离编程记忆</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-backups" class="icon-pill">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M4.5 10 A5.5 5.5 0 1 1 6.2 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M4.5 6.5 V10.2 H8.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>回滚</span>
+          </button>
+          <button id="btn-pin" class="icon-pill active" aria-label="切换置顶">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M12.5 3.2 L16.8 7.5 L14.2 9.4 L13.5 12.6 L11.4 10.5 L7.2 14.7 L5.3 12.8 L9.5 8.6 L7.4 6.5 L10.6 5.8 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M6.2 13.8 L3.2 16.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span id="pin-label">置顶</span>
+          </button>
+          <button id="btn-close" class="icon-pill close-btn" aria-label="关闭">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 活体记忆总控条（自动记忆 & 历史导入均默认关闭） -->
+      <div class="living-bar">
+        <div class="living-row">
+          <label class="switch-wrap" id="wrap-auto-toggle">
+            <span id="toggle-auto" class="comic-toggle"></span>
+            <span>自动记忆</span>
+            <span id="auto-status-tag" class="tag-chip src-manual">已关闭</span>
+          </label>
+          <div class="living-actions">
+            <button id="btn-toggle-cfg" class="mini-chip-btn">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M10 3.2 V5.2 M10 14.8 V16.8 M3.2 10 H5.2 M14.8 10 H16.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>记忆引擎与规则</span>
+            </button>
+            <button id="btn-open-import" class="mini-chip-btn accent">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M10 3.5 V12.5 M6.8 9.5 L10 12.8 L13.2 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 15.8 H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>历史一键导入</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="living-sub" class="living-sub">
+          <div class="sub-line">
+            <label class="switch-wrap" id="wrap-approval-toggle" style="font-size:11px;">
+              <span id="toggle-approval" class="comic-toggle"></span>
+              <span>记忆入库前需我确认</span>
+            </label>
+            <label class="switch-wrap" id="wrap-feedback-toggle" style="font-size:11px;">
+              <span id="toggle-feedback" class="comic-toggle on"></span>
+              <span>气泡轻提示</span>
+            </label>
+          </div>
+          <div class="sub-line">
+            <label class="switch-wrap" id="wrap-imp-dynamic-toggle" style="font-size:11px;">
+              <span id="toggle-imp-dynamic" class="comic-toggle on"></span>
+              <span>动态演化印象与癖好</span>
+            </label>
+            <label class="switch-wrap" id="wrap-imp-approval-toggle" style="font-size:11px;">
+              <span id="toggle-imp-approval" class="comic-toggle on"></span>
+              <span>印象/癖好变动需审核（默认开）</span>
+            </label>
+          </div>
+          <div class="sub-line">
+            <span class="form-label">整理范围：</span>
+            <select id="sel-auto-scope" class="mini-select">
+              <option value="pet_only">仅桌宠内对话</option>
+              <option value="authorized_agy">桌宠 + 已授权 AGY 项目</option>
+            </select>
+            <span class="form-label">节奏：</span>
+            <select id="sel-trigger-turns" class="mini-select">
+              <option value="1">每轮即时记</option>
+              <option value="3">每 3 轮（推荐）</option>
+              <option value="5">每 5 轮（最省）</option>
+            </select>
+          </div>
+          <div class="sub-line">
+            <span class="form-label">主观记忆引擎：</span>
+            <select id="sel-engine" class="mini-select">
+              <option value="agy_lite">云端 AGY 模型（同步本机 AGY）</option>
+              <option value="ollama">本机 Ollama（0 云端 Token）</option>
+            </select>
+            <button id="btn-save-cfg" class="btn-primary" style="height:23px;padding:0 10px;font-size:10.5px;">保存设置</button>
+          </div>
+          <div id="agy-model-box" class="sub-line" style="display:none;">
+            <span class="form-label">云端 AGY 模型：</span>
+            <select id="sel-agy-model" class="mini-select" style="flex:1;">
+              <option value="auto">跟随 AGY（自动）</option>
+            </select>
+          </div>
+          <div id="ollama-box" class="engine-grid" style="display:none;">
+            <div>
+              <div class="sub-hint">Ollama 地址</div>
+              <input id="in-ollama-url" class="mini-input" value="http://127.0.0.1:11434" />
+            </div>
+            <div>
+              <div class="sub-hint">本机聊天模型名</div>
+              <input id="in-ollama-model" class="mini-input" value="qwen2.5:3b" />
+            </div>
+            <div>
+              <div class="sub-hint">本地向量模型（留空用内置0依赖向量）</div>
+              <input id="in-ollama-embed" class="mini-input" placeholder="如 nomic-embed-text（可选）" />
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:4px;">
+              <button id="btn-test-ollama" class="btn-secondary" style="width:100%;">检测本机模型</button>
+            </div>
+            <div id="ollama-test-msg" class="sub-hint" style="grid-column:1 / -1;"></div>
+          </div>
+          <div class="sub-hint">本地轻量向量检索默认 0 云端 Token 自动生效，仅扫描桌宠对话与你明确勾选授权的 AGY 项目。</div>
+        </div>
+      </div>
+
+      <!-- 四页签切换 -->
+      <div class="tabs-bar">
+        <div class="tab-group">
+          <button id="tab-memories" class="tab-btn active">
+            <span>正式记忆</span>
+            <span id="count-memories" class="badge-num">0</span>
+          </button>
+          <button id="tab-impression" class="tab-btn">
+            <span>她眼中的我</span>
+            <span id="count-imp-drafts" class="badge-num" style="display:none;background:#fce7f3;color:#9d174d;">0</span>
+          </button>
+          <button id="tab-tasks" class="tab-btn" style="display:none;">
+            <span>任务笔记</span>
+            <span id="count-tasks" class="badge-num">0</span>
+          </button>
+          <button id="tab-drafts" class="tab-btn">
+            <span>待审核草稿</span>
+            <span id="count-drafts" class="badge-num">0</span>
+          </button>
+        </div>
+        <span id="index-stat" class="index-stat">本地检索目录：0 段</span>
+      </div>
+
+      <!-- 正式记忆工具条 -->
+      <div id="toolbar-memories" class="toolbar">
+        <div class="filter-group">
+          <button class="pill-btn active" data-filter="all">全部</button>
+          <button class="pill-btn" data-filter="global">全局共享</button>
+          <select id="char-filter-select" class="mini-select">
+            <option value="">按角色看专属...</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <button id="btn-batch-mode" class="btn-secondary">批量管理</button>
+          <button id="btn-add-mem" class="btn-primary">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2.8 V13.2 M2.8 8 H13.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span>记一条</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 批量管理操作条（点击「批量管理」展开） -->
+      <div id="toolbar-batch" class="toolbar" style="display:none;padding-top:0;">
+        <div class="filter-group">
+          <span id="batch-sel-count" class="sub-hint" style="font-weight:700;color:#5b21b6;">已选 0 条</span>
+          <button id="btn-mem-select-all" class="mini-chip-btn">全选当前</button>
+          <button id="btn-mem-select-none" class="mini-chip-btn">取消全选</button>
+        </div>
+        <div class="filter-group">
+          <button id="btn-batch-delete" class="btn-secondary" style="color:#be123c;border-color:#be123c;" disabled>删除所选</button>
+          <button id="btn-batch-exit" class="btn-secondary">完成</button>
+        </div>
+      </div>
+
+      <!-- 草稿区工具条 -->
+      <div id="toolbar-drafts" class="toolbar" style="display:none;">
+        <span class="sub-hint">勾选通过后才会正式写入记忆本（入库前自动留快照）。</span>
+        <div class="filter-group">
+          <button id="btn-clear-drafts" class="btn-secondary">清空草稿</button>
+          <button id="btn-approve-all" class="btn-primary">全部通过</button>
+        </div>
+      </div>
+
+      <!-- 角色印象工具条 -->
+      <div id="toolbar-impression" class="toolbar" style="display:none;">
+        <div class="filter-group">
+          <span class="form-label">当前角色：</span>
+          <select id="imp-char-select" class="mini-select"></select>
+        </div>
+        <div class="filter-group">
+          <button id="btn-imp-edit" class="btn-secondary">手动编辑</button>
+          <button id="btn-imp-gen" class="btn-primary">让角色重写</button>
+        </div>
+      </div>
+
+      <div id="editor-box" class="editor-box">
+        <textarea id="f-content" class="field-textarea" placeholder="写下想让角色一直记住的事（比如你的习惯、偏好、称呼、忌口或约定）..."></textarea>
+        <div class="form-row">
+          <span class="form-label">分类：</span>
+          <div id="cat-group" style="display:flex;gap:4px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="form-row">
+          <span class="form-label">范围：</span>
+          <button type="button" id="scope-global-btn" class="pill-btn active">全局共享（所有角色互通）</button>
+          <select id="scope-char-select" class="mini-select">
+            <option value="">或指定某角色专属...</option>
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:6px;">
+          <button id="btn-cancel" class="btn-secondary">取消</button>
+          <button id="btn-save" class="btn-primary">保存记忆</button>
+        </div>
+      </div>
+
+      <!-- 任务笔记工具条 -->
+      <div id="toolbar-tasks" class="toolbar" style="display:none;">
+        <div class="filter-group">
+          <button class="pill-btn active" data-task-filter="all">全部</button>
+          <button class="pill-btn" data-task-filter="enabled">生效中</button>
+          <button class="pill-btn" data-task-filter="paused">已暂停</button>
+        </div>
+        <div class="filter-group">
+          <button id="btn-add-task" class="btn-primary">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2.8 V13.2 M2.8 8 H13.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <span>新建常驻任务</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 任务笔记内联编辑器 -->
+      <div id="task-editor-box" class="editor-box">
+        <input id="f-task-title" class="mini-input" maxlength="60" placeholder="任务标题（选填，例如：睡前催我早睡 / 盯住某项进度）" style="width:100%;" />
+        <textarea id="f-task-content" class="field-textarea" placeholder="写下想让角色一直记着执行的常驻任务、日常提醒或长期约定……开启后每次对话都会常驻生效"></textarea>
+        <div class="form-row">
+          <span class="form-label">范围：</span>
+          <button type="button" id="task-scope-global-btn" class="pill-btn active">全局常驻（所有角色生效）</button>
+          <select id="task-scope-char-select" class="mini-select">
+            <option value="">或仅指定角色生效...</option>
+          </select>
+        </div>
+        <div class="form-row" style="justify-content:space-between;">
+          <label class="switch-wrap" id="wrap-task-enabled-toggle" style="font-size:11.5px;">
+            <span id="toggle-task-enabled" class="comic-toggle on"></span>
+            <span id="task-enabled-label">保存后立即开启常驻</span>
+          </label>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-task-cancel" class="btn-secondary">取消</button>
+            <button id="btn-task-save" class="btn-primary">保存任务</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="list-wrap" class="list-wrap"></div>
+
+      <!-- 历史一键导入向导手绘弹窗 -->
+      <div id="modal-import" class="modal-mask">
+        <div class="modal-card">
+          <div class="modal-head">
+            <span>历史对话一键导入向导</span>
+            <button id="btn-close-import" class="icon-pill close-btn">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <!-- 断点续传手绘提示卡片 -->
+            <div id="import-ckpt-box" class="ckpt-box">
+              <div style="font-weight:700;color:#6b21a8;" id="import-ckpt-title">检测到上次有未完成的导入进度</div>
+              <div id="import-ckpt-desc"></div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <button id="btn-resume-import" type="button" class="btn-primary" style="height:24px;font-size:10.8px;">接着上次继续</button>
+                <button id="btn-discard-ckpt" type="button" class="btn-secondary" style="height:23px;font-size:10.4px;">放弃断点重选</button>
+              </div>
+            </div>
+
+            <div class="sub-line">
+              <div class="sub-hint">第 1 步：勾选要扫描授权的 AGY 项目（未勾选绝不扫描）</div>
+              <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                <span id="import-sel-count" class="sub-hint" style="font-weight:700;color:#5b21b6;">已选 0 / 0</span>
+                <button id="btn-import-select-all" type="button" class="mini-chip-btn" style="height:20px;padding:0 7px;font-size:10px;">全选</button>
+                <button id="btn-import-select-none" type="button" class="mini-chip-btn" style="height:20px;padding:0 7px;font-size:10px;">取消全选</button>
+              </div>
+            </div>
+            <div id="import-proj-list" style="display:flex;flex-direction:column;gap:5px;max-height:145px;overflow-y:auto;"></div>
+            <div class="sub-line">
+              <span class="form-label">每个项目最多扫描最近：</span>
+              <select id="sel-import-cap" class="mini-select">
+                <option value="5">5 段对话</option>
+                <option value="8" selected>8 段对话</option>
+                <option value="15">15 段对话</option>
+                <option value="30">30 段对话</option>
+              </select>
+              <label class="switch-wrap" style="font-size:10.8px;">
+                <input type="checkbox" id="chk-index-only" class="proj-check" />
+                <span>仅建本地检索目录（0 Token）</span>
+              </label>
+            </div>
+            <div class="sub-hint" style="margin-top:-3px;">说明：不勾选时「建可搜目录 + 提炼记忆卡片」两件事一起做；勾选后只建检索目录，不新增记忆卡片。</div>
+            <div id="import-est-box" class="est-box">请先勾选至少 1 个项目，系统会先帮你估算耗时与 Token 消耗，经你确认后才开始。</div>
+            <div id="import-prog-box" style="display:none;flex-direction:column;gap:5px;">
+              <div class="sub-line">
+                <span id="import-prog-text" style="font-weight:700;color:#5b21b6;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">准备开始...</span>
+                <span id="import-prog-eta" class="tag-chip src-auto">0% · 计算剩余时间</span>
+              </div>
+              <div class="prog-track"><div id="import-prog-fill" class="prog-fill"></div></div>
+              <div id="import-prog-stat" class="sub-hint"></div>
+              <div id="import-prog-tip" class="conflict-box" style="display:none;"></div>
+              <div class="sub-line">
+                <button id="btn-toggle-import-logs" type="button" class="mini-chip-btn" style="height:21px;font-size:10.2px;">查看本次导入日志</button>
+                <button id="btn-copy-import-logs" type="button" class="mini-chip-btn" style="height:21px;font-size:10.2px;display:none;">复制日志</button>
+              </div>
+              <div id="import-log-panel" class="log-panel"></div>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button id="btn-cancel-import" class="btn-secondary">关闭</button>
+            <button id="btn-stop-import" class="btn-secondary" style="display:none;color:#be123c;">中止导入</button>
+            <button id="btn-start-import" class="btn-primary" disabled>确认消耗并开始导入</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 备份与一键回滚手绘弹窗 -->
+      <div id="modal-backups" class="modal-mask">
+        <div class="modal-card">
+          <div class="modal-head">
+            <span>记忆本快照与一键回滚</span>
+            <button id="btn-close-backups" class="icon-pill close-btn">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div class="sub-hint">每次自动记入或历史导入前都会自动留一份快照（近 20 版）；回滚本身也会先备份当前状态，100% 可逆。</div>
+            <div id="backup-list" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
+          </div>
+          <div class="modal-foot">
+            <button id="btn-manual-snap" class="btn-secondary">立即存一份快照</button>
+            <button id="btn-done-backups" class="btn-primary">完成</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 角色口吻重写印象前询问弹窗 -->
+      <div id="modal-imp-rewrite" class="modal-mask">
+        <div class="modal-card">
+          <div class="modal-head">
+            <span id="imp-rewrite-title">想先听听你的意见</span>
+            <button id="btn-close-imp-rewrite" class="icon-pill close-btn" aria-label="关闭">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="modal-body">
+            <div id="imp-rewrite-quote" class="imp-rewrite-quote"></div>
+            <textarea id="in-imp-rewrite-hint" class="imp-rewrite-textarea" maxlength="400" placeholder=""></textarea>
+          </div>
+          <div class="modal-foot">
+            <button id="btn-imp-rewrite-free" class="btn-secondary">随你心意直接写</button>
+            <button id="btn-imp-rewrite-guided" class="btn-primary">按我说的重写</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+    const listWrapEl = document.getElementById("list-wrap");
+    const btnPinEl = document.getElementById("btn-pin");
+    const pinLabelEl = document.getElementById("pin-label");
+    const btnCloseEl = document.getElementById("btn-close");
+    const btnBackupsEl = document.getElementById("btn-backups");
+    const charFilterSelect = document.getElementById("char-filter-select");
+    const btnAddMem = document.getElementById("btn-add-mem");
+    const editorBox = document.getElementById("editor-box");
+    const fContent = document.getElementById("f-content");
+    const catGroup = document.getElementById("cat-group");
+    const scopeGlobalBtn = document.getElementById("scope-global-btn");
+    const scopeCharSelect = document.getElementById("scope-char-select");
+    const btnCancel = document.getElementById("btn-cancel");
+    const btnSave = document.getElementById("btn-save");
+    const toastEl = document.getElementById("toast");
+
+    // 活体记忆控件
+    const toggleAutoEl = document.getElementById("toggle-auto");
+    const autoStatusTagEl = document.getElementById("auto-status-tag");
+    const btnToggleCfg = document.getElementById("btn-toggle-cfg");
+    const livingSubEl = document.getElementById("living-sub");
+    const toggleApprovalEl = document.getElementById("toggle-approval");
+    const toggleFeedbackEl = document.getElementById("toggle-feedback");
+    const selAutoScope = document.getElementById("sel-auto-scope");
+    const selTriggerTurns = document.getElementById("sel-trigger-turns");
+    const selEngine = document.getElementById("sel-engine");
+    const agyModelBox = document.getElementById("agy-model-box");
+    const selAgyModel = document.getElementById("sel-agy-model");
+    const ollamaBox = document.getElementById("ollama-box");
+    const inOllamaUrl = document.getElementById("in-ollama-url");
+    const inOllamaModel = document.getElementById("in-ollama-model");
+    const inOllamaEmbed = document.getElementById("in-ollama-embed");
+    const btnTestOllama = document.getElementById("btn-test-ollama");
+    const ollamaTestMsg = document.getElementById("ollama-test-msg");
+    const btnSaveCfg = document.getElementById("btn-save-cfg");
+
+    // 页签与状态
+    const tabMemoriesBtn = document.getElementById("tab-memories");
+    const tabImpressionBtn = document.getElementById("tab-impression");
+    const tabTasksBtn = document.getElementById("tab-tasks");
+    const tabDraftsBtn = document.getElementById("tab-drafts");
+    const countMemoriesEl = document.getElementById("count-memories");
+    const countImpDraftsEl = document.getElementById("count-imp-drafts");
+    const countTasksEl = document.getElementById("count-tasks");
+    const countDraftsEl = document.getElementById("count-drafts");
+    const toolbarTasks = document.getElementById("toolbar-tasks");
+    const btnAddTask = document.getElementById("btn-add-task");
+    const taskEditorBox = document.getElementById("task-editor-box");
+    const fTaskTitle = document.getElementById("f-task-title");
+    const fTaskContent = document.getElementById("f-task-content");
+    const taskScopeGlobalBtn = document.getElementById("task-scope-global-btn");
+    const taskScopeCharSelect = document.getElementById("task-scope-char-select");
+    const wrapTaskEnabledToggle = document.getElementById("wrap-task-enabled-toggle");
+    const toggleTaskEnabledEl = document.getElementById("toggle-task-enabled");
+    const taskEnabledLabelEl = document.getElementById("task-enabled-label");
+    const btnTaskCancel = document.getElementById("btn-task-cancel");
+    const btnTaskSave = document.getElementById("btn-task-save");
+    const toggleImpDynamicEl = document.getElementById("toggle-imp-dynamic");
+    const toggleImpApprovalEl = document.getElementById("toggle-imp-approval");
+    const indexStatEl = document.getElementById("index-stat");
+    const toolbarMemories = document.getElementById("toolbar-memories");
+    const toolbarBatch = document.getElementById("toolbar-batch");
+    const toolbarImpression = document.getElementById("toolbar-impression");
+    const impCharSelect = document.getElementById("imp-char-select");
+    const btnImpEdit = document.getElementById("btn-imp-edit");
+    const btnImpGen = document.getElementById("btn-imp-gen");
+    const btnBatchMode = document.getElementById("btn-batch-mode");
+    const btnBatchExit = document.getElementById("btn-batch-exit");
+    const btnMemSelectAll = document.getElementById("btn-mem-select-all");
+    const btnMemSelectNone = document.getElementById("btn-mem-select-none");
+    const btnBatchDelete = document.getElementById("btn-batch-delete");
+    const batchSelCountEl = document.getElementById("batch-sel-count");
+    const toolbarDrafts = document.getElementById("toolbar-drafts");
+    const btnApproveAll = document.getElementById("btn-approve-all");
+    const btnClearDrafts = document.getElementById("btn-clear-drafts");
+
+    // 导入向导弹窗
+    const btnOpenImport = document.getElementById("btn-open-import");
+    const modalImport = document.getElementById("modal-import");
+    const btnCloseImport = document.getElementById("btn-close-import");
+    const btnCancelImport = document.getElementById("btn-cancel-import");
+    const btnStartImport = document.getElementById("btn-start-import");
+    const btnStopImport = document.getElementById("btn-stop-import");
+    const importProjList = document.getElementById("import-proj-list");
+    const importSelCountEl = document.getElementById("import-sel-count");
+    const btnImportSelectAll = document.getElementById("btn-import-select-all");
+    const btnImportSelectNone = document.getElementById("btn-import-select-none");
+    const selImportCap = document.getElementById("sel-import-cap");
+    const chkIndexOnly = document.getElementById("chk-index-only");
+    const importEstBox = document.getElementById("import-est-box");
+    const importProgBox = document.getElementById("import-prog-box");
+    const importProgText = document.getElementById("import-prog-text");
+    const importProgEta = document.getElementById("import-prog-eta");
+    const importProgStat = document.getElementById("import-prog-stat");
+    const importProgTip = document.getElementById("import-prog-tip");
+    const importProgFill = document.getElementById("import-prog-fill");
+    const importCkptBox = document.getElementById("import-ckpt-box");
+    const importCkptTitle = document.getElementById("import-ckpt-title");
+    const importCkptDesc = document.getElementById("import-ckpt-desc");
+    const btnResumeImport = document.getElementById("btn-resume-import");
+    const btnDiscardCkpt = document.getElementById("btn-discard-ckpt");
+    const btnToggleImportLogs = document.getElementById("btn-toggle-import-logs");
+    const btnCopyImportLogs = document.getElementById("btn-copy-import-logs");
+    const importLogPanel = document.getElementById("import-log-panel");
+
+    // 备份弹窗
+    const modalBackups = document.getElementById("modal-backups");
+    const btnCloseBackups = document.getElementById("btn-close-backups");
+    const btnDoneBackups = document.getElementById("btn-done-backups");
+    const btnManualSnap = document.getElementById("btn-manual-snap");
+    const backupListEl = document.getElementById("backup-list");
+
+    let isPinned = true;
+    let activeTab = "memories"; // memories | impression | tasks | drafts
+    let currentFilter = "all";
+    let memories = [];
+    let drafts = [];
+    let taskNotes = [];
+    let taskFilter = "all"; // all | enabled | paused
+    let editingTaskId = null;
+    let taskFormScope = "global";
+    let taskFormEnabled = true;
+    let pendingDeleteTaskId = null;
+    let impressions = {};
+    let quirks = [];
+    let quirkCategories = ["XP"];
+    let quirkFilterCat = "all";
+    let quirkAddCatOpen = false;
+    let quirkBatchMode = false;
+    let selectedQuirkIds = new Set();
+    let pendingQuirkBatchDel = false;
+    let quirkFormCat = "XP";
+    let impressionDrafts = [];
+    let selectedImpCharId = "";
+    let impEditMode = false;
+    let impGenerating = false;
+    let quirkEditorOpen = false;
+    let editingQuirkId = null;
+    let pendingDeleteQuirkId = null;
+    let memSettings = {};
+    let categories = ["偏好", "事实", "习惯", "约定", "印象", "其他"];
+    let characters = [];
+    let activeCharacterId = "hajimi";
+    let agyModels = [];
+    let editingId = null;
+    let editingDraftId = null;
+    let formCat = "偏好";
+    let formScope = "global";
+    let pendingDeleteId = null;
+    let batchMode = false;
+    let selectedMemIds = new Set();
+    let pendingBatchDelete = false;
+    let pendingRestoreId = null;
+    let toastTimer = null;
+    let selectedImportPids = new Set();
+    let importAllProjs = [];
+    let importPollTimer = null;
+
+    function formatDur(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      if (s < 60) return `${s} 秒`;
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return r > 0 ? `${m} 分 ${r} 秒` : `${m} 分钟`;
+    }
+
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
+    }
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function syncPinUi() {
+      btnPinEl.classList.toggle("active", isPinned);
+      pinLabelEl.textContent = isPinned ? "置顶" : "未置顶";
+    }
+    function getCharNameByScope(scope) {
+      if (scope === "global") return "全局共享";
+      const cid = scope.replace(/^character:/, "");
+      const found = characters.find((c) => c.id === cid);
+      return found ? `专属：${found.name}` : "角色专属";
+    }
+    function getSourceBadge(src) {
+      if (src === "auto") return `<span class="tag-chip src-auto">自动记住</span>`;
+      if (src === "history_import") return `<span class="tag-chip src-import">历史导入</span>`;
+      return `<span class="tag-chip src-manual">手动记录</span>`;
+    }
+    function renderCharSelects() {
+      const prevF = charFilterSelect.value;
+      const prevS = scopeCharSelect.value;
+      charFilterSelect.innerHTML = `<option value="">按角色看专属...</option>` +
+        characters.map((c) => `<option value="character:${escapeHtml(c.id)}">${escapeHtml(c.name)}专属</option>`).join("");
+      scopeCharSelect.innerHTML = `<option value="">或指定某角色专属...</option>` +
+        characters.map((c) => `<option value="character:${escapeHtml(c.id)}">仅「${escapeHtml(c.name)}」专属</option>`).join("");
+      const prevTS = taskScopeCharSelect.value;
+      taskScopeCharSelect.innerHTML = `<option value="">或仅指定角色生效...</option>` +
+        characters.map((c) => `<option value="character:${escapeHtml(c.id)}">仅「${escapeHtml(c.name)}」生效</option>`).join("");
+      if (prevTS) taskScopeCharSelect.value = prevTS;
+      if (prevF) charFilterSelect.value = prevF;
+      if (prevS) scopeCharSelect.value = prevS;
+
+      impCharSelect.innerHTML = characters.map((c) =>
+        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
+      ).join("");
+      if (!selectedImpCharId || !characters.some((c) => c.id === selectedImpCharId)) {
+        selectedImpCharId = activeCharacterId || (characters[0] ? characters[0].id : "");
+      }
+      if (selectedImpCharId) impCharSelect.value = selectedImpCharId;
+    }
+    function renderCatButtons() {
+      catGroup.innerHTML = categories.map((c) =>
+        `<button type="button" class="pill-btn ${formCat === c ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+      ).join("");
+    }
+    function syncScopeFormUi() {
+      const isGlobal = formScope === "global";
+      scopeGlobalBtn.classList.toggle("active", isGlobal);
+      scopeCharSelect.value = isGlobal ? "" : formScope;
+    }
+    function renderAgyModelSelect() {
+      const target = memSettings.agy_model || "auto";
+      selAgyModel.innerHTML = "";
+      const optAuto = document.createElement("option");
+      optAuto.value = "auto";
+      optAuto.textContent = "跟随 AGY（自动）";
+      selAgyModel.appendChild(optAuto);
+      (agyModels || []).forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        if (m.unlocked) {
+          const pct = typeof m.quota_pct === "number" ? ` · ${m.quota_pct}%` : "";
+          opt.textContent = `${m.label}${pct}`;
+        } else {
+          opt.textContent = `${m.label}（未解锁）`;
+          opt.disabled = true;
+        }
+        selAgyModel.appendChild(opt);
+      });
+      const valid = Array.from(selAgyModel.options).some((o) => o.value === target && !o.disabled);
+      selAgyModel.value = valid ? target : "auto";
+    }
+    function syncSettingsUi() {
+      const autoOn = Boolean(memSettings.auto_memory_enabled);
+      toggleAutoEl.classList.toggle("on", autoOn);
+      autoStatusTagEl.textContent = autoOn ? "已开启" : "已关闭";
+      autoStatusTagEl.className = `tag-chip ${autoOn ? "src-auto" : "src-manual"}`;
+      toggleApprovalEl.classList.toggle("on", Boolean(memSettings.require_approval));
+      toggleFeedbackEl.classList.toggle("on", memSettings.micro_feedback !== false);
+      toggleImpDynamicEl.classList.toggle("on", memSettings.impression_dynamic_enabled !== false);
+      toggleImpApprovalEl.classList.toggle("on", memSettings.impression_require_approval !== false);
+      selAutoScope.value = memSettings.auto_memory_scope || "pet_only";
+      selTriggerTurns.value = String(memSettings.auto_trigger_turns || 3);
+      selEngine.value = memSettings.extractor_engine || "agy_lite";
+      inOllamaUrl.value = memSettings.ollama_base_url || "http://127.0.0.1:11434";
+      inOllamaModel.value = memSettings.ollama_model || "qwen2.5:3b";
+      inOllamaEmbed.value = memSettings.ollama_embed_model || "";
+      renderAgyModelSelect();
+      agyModelBox.style.display = selEngine.value === "agy_lite" ? "flex" : "none";
+      ollamaBox.style.display = selEngine.value === "ollama" ? "grid" : "none";
+    }
+    function syncTabUi() {
+      tabMemoriesBtn.classList.toggle("active", activeTab === "memories");
+      tabImpressionBtn.classList.toggle("active", activeTab === "impression");
+      tabTasksBtn.classList.toggle("active", activeTab === "tasks");
+      tabDraftsBtn.classList.toggle("active", activeTab === "drafts");
+      toolbarMemories.style.display = activeTab === "memories" ? "flex" : "none";
+      toolbarBatch.style.display = (activeTab === "memories" && batchMode) ? "flex" : "none";
+      toolbarImpression.style.display = activeTab === "impression" ? "flex" : "none";
+      toolbarTasks.style.display = activeTab === "tasks" ? "flex" : "none";
+      toolbarDrafts.style.display = activeTab === "drafts" ? "flex" : "none";
+      if (activeTab !== "memories") {
+        closeEditor();
+        batchMode = false;
+        toolbarBatch.style.display = "none";
+      }
+      if (activeTab !== "tasks") {
+        closeTaskEditor();
+      }
+      if (activeTab !== "impression") {
+        impEditMode = false;
+      }
+      renderList();
+    }
+    function syncBatchUi() {
+      toolbarBatch.style.display = (activeTab === "memories" && batchMode) ? "flex" : "none";
+      btnBatchMode.textContent = batchMode ? "退出批量" : "批量管理";
+      batchSelCountEl.textContent = `已选 ${selectedMemIds.size} 条`;
+      btnBatchDelete.disabled = selectedMemIds.size === 0;
+      if (pendingBatchDelete && selectedMemIds.size > 0) {
+        btnBatchDelete.textContent = `再次点击确认删除 (${selectedMemIds.size})`;
+        btnBatchDelete.style.background = "#db2777";
+        btnBatchDelete.style.color = "#ffffff";
+      } else {
+        btnBatchDelete.textContent = selectedMemIds.size > 0 ? `删除所选 (${selectedMemIds.size})` : "删除所选";
+        btnBatchDelete.style.background = "#ffffff";
+        btnBatchDelete.style.color = "#be123c";
+      }
+    }
+    function openEditor(item = null, isDraft = false) {
+      editingId = (!isDraft && item) ? item.id : null;
+      editingDraftId = (isDraft && item) ? item.id : null;
+      fContent.value = item ? item.content : "";
+      formCat = (item && item.category) || "偏好";
+      formScope = (item && item.scope) || "global";
+      renderCatButtons();
+      syncScopeFormUi();
+      btnSave.textContent = editingDraftId ? "修改并通过入库" : "保存记忆";
+      editorBox.classList.add("open");
+      setTimeout(() => fContent.focus(), 40);
+    }
+    function closeEditor() {
+      editingId = null;
+      editingDraftId = null;
+      editorBox.classList.remove("open");
+    }
+
+    function syncTaskFormUi() {
+      const isGlobal = taskFormScope === "global";
+      taskScopeGlobalBtn.classList.toggle("active", isGlobal);
+      taskScopeCharSelect.value = isGlobal ? "" : taskFormScope;
+      toggleTaskEnabledEl.classList.toggle("on", taskFormEnabled);
+      taskEnabledLabelEl.textContent = taskFormEnabled ? "保存后立即开启常驻" : "先保存为暂停状态";
+    }
+    function openTaskEditor(item = null) {
+      editingTaskId = item ? item.id : null;
+      fTaskTitle.value = item ? (item.title || "") : "";
+      fTaskContent.value = item ? (item.content || "") : "";
+      taskFormScope = (item && item.scope) || "global";
+      taskFormEnabled = item ? Boolean(item.enabled) : true;
+      syncTaskFormUi();
+      btnTaskSave.textContent = editingTaskId ? "保存修改" : "保存任务";
+      taskEditorBox.classList.add("open");
+      setTimeout(() => fTaskContent.focus(), 40);
+    }
+    function closeTaskEditor() {
+      editingTaskId = null;
+      taskEditorBox.classList.remove("open");
+    }
+
+    function renderTaskNotes() {
+      const filtered = (taskNotes || []).filter((t) => {
+        if (taskFilter === "enabled") return Boolean(t.enabled);
+        if (taskFilter === "paused") return !Boolean(t.enabled);
+        return true;
+      });
+      if (!filtered.length) {
+        const msg = taskNotes.length === 0
+          ? "还没有常驻任务笔记。点右上角「新建常驻任务」，写下想让角色一直记着执行的日常提醒、长期约定或待办，开关一打开就会在每次对话里自动生效，随时可暂停或重启。"
+          : (taskFilter === "enabled" ? "当前没有生效中的常驻任务，可以打开某条任务的开关或新建一条。" : "当前没有已暂停的任务笔记。");
+        listWrapEl.innerHTML = `<div class="empty-state">${msg}</div>`;
+        return;
+      }
+      listWrapEl.innerHTML = filtered.map((t) => {
+        const isOn = Boolean(t.enabled);
+        const isConfirmDel = pendingDeleteTaskId === t.id;
+        const ts = t.updated_at ? new Date(t.updated_at * 1000).toLocaleString("zh-CN", { hour12: false }) : "";
+        return `
+          <div class="task-card ${isOn ? "" : "paused"}" data-task-id="${escapeHtml(t.id)}">
+            <div class="task-head">
+              <div class="task-title-wrap">
+                ${t.title ? `<span class="task-title">${escapeHtml(t.title)}</span>` : ""}
+                <span class="tag-chip ${isOn ? "task-on" : "task-off"}">${isOn ? "常驻生效中" : "已暂停"}</span>
+                <span class="tag-chip">${escapeHtml(getCharNameByScope(t.scope))}</span>
+              </div>
+              <label class="switch-wrap" data-task-act="toggle" data-task-id="${escapeHtml(t.id)}" title="${isOn ? "点击暂停该常驻任务" : "点击开启该常驻任务"}">
+                <span class="comic-toggle ${isOn ? "on" : ""}"></span>
+              </label>
+            </div>
+            <div class="task-body">${escapeHtml(t.content)}</div>
+            <div class="task-foot">
+              <span>${ts ? `更新于 ${ts}` : ""}</span>
+              <div style="display:flex;gap:5px;">
+                <button class="mini-chip-btn" data-task-act="edit" data-task-id="${escapeHtml(t.id)}">编辑</button>
+                <button class="mini-chip-btn" style="${isConfirmDel ? "background:#db2777;color:#fff;border-color:#9d174d;" : "color:#be123c;"}" data-task-act="delete" data-task-id="${escapeHtml(t.id)}">${isConfirmDel ? "确认删除" : "删除"}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listWrapEl.querySelectorAll("[data-task-act]").forEach((el) => {
+        el.addEventListener("click", async () => {
+          const act = el.getAttribute("data-task-act");
+          const tid = el.getAttribute("data-task-id");
+          const item = taskNotes.find((x) => x.id === tid);
+          if (!item) return;
+          if (act === "toggle") {
+            const next = !Boolean(item.enabled);
+            try {
+              const resp = await fetch(`${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(tid)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ enabled: next }),
+              });
+              const data = await resp.json();
+              if (data.ok && data.task_note) {
+                const idx = taskNotes.findIndex((x) => x.id === tid);
+                if (idx >= 0) taskNotes[idx] = data.task_note;
+                renderList();
+                showToast(next ? "常驻任务已开启，将在对话中自动生效" : "已暂停该常驻任务");
+              }
+            } catch (_e) {
+              showToast("切换失败，请检查后台连接");
+            }
+          } else if (act === "edit") {
+            pendingDeleteTaskId = null;
+            openTaskEditor(item);
+          } else if (act === "delete") {
+            if (pendingDeleteTaskId !== tid) {
+              pendingDeleteTaskId = tid;
+              renderTaskNotes();
+              return;
+            }
+            pendingDeleteTaskId = null;
+            try {
+              const resp = await fetch(`${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(tid)}`, { method: "DELETE" });
+              const data = await resp.json();
+              if (data.ok) {
+                taskNotes = taskNotes.filter((x) => x.id !== tid);
+                renderList();
+                showToast("已删除该条任务笔记");
+              }
+            } catch (_e) {
+              showToast("删除失败，请检查后台连接");
+            }
+          }
+        });
+      });
+    }
+
+    function renderList() {
+      countMemoriesEl.textContent = String(memories.length);
+      countTasksEl.textContent = String((taskNotes || []).filter((t) => Boolean(t.enabled)).length);
+      countDraftsEl.textContent = String(drafts.length);
+      if (impressionDrafts.length > 0) {
+        countImpDraftsEl.textContent = String(impressionDrafts.length);
+        countImpDraftsEl.style.display = "inline-flex";
+      } else {
+        countImpDraftsEl.style.display = "none";
+      }
+      if (activeTab === "impression") {
+        renderImpression();
+        return;
+      }
+      if (activeTab === "tasks") {
+        renderTaskNotes();
+        return;
+      }
+      if (activeTab === "drafts") {
+        renderDrafts();
+        return;
+      }
+      const visible = memories.filter((m) => currentFilter === "all" || m.scope === currentFilter);
+      if (!visible.length) {
+        listWrapEl.innerHTML = `<div class="empty-state">这里还没有记下长期记忆哦。<br/>可以点右上角「记一条」手动记下，或开启「自动记忆」/「历史一键导入」让角色自己记住重要的小事。</div>`;
+        return;
+      }
+      listWrapEl.innerHTML = visible.map((m) => {
+        const scopeCls = m.scope === "global" ? "global" : "exclusive";
+        const isConfirm = pendingDeleteId === m.id;
+        const isChecked = selectedMemIds.has(m.id);
+        const checkHtml = batchMode
+          ? `<input type="checkbox" class="proj-check" data-mem-check="${escapeHtml(m.id)}" ${isChecked ? "checked" : ""} style="margin-right:3px;" />`
+          : "";
+        return `
+          <div class="mem-card ${m.pinned ? "pinned" : ""}" data-id="${escapeHtml(m.id)}" style="${batchMode && isChecked ? "border-color:#9333ea;background:#faf5ff;" : ""}">
+            <div class="mem-top">
+              <div class="mem-tags">
+                ${checkHtml}
+                <span class="tag-chip">${escapeHtml(m.category)}</span>
+                <span class="tag-chip ${scopeCls}">${escapeHtml(getCharNameByScope(m.scope))}</span>
+                ${getSourceBadge(m.source)}
+              </div>
+              <div class="mem-ops">
+                <button class="mini-btn ${m.pinned ? "active" : ""}" data-act="pin" aria-label="重点置顶">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M12.5 3.2 L16.8 7.5 L14.2 9.4 L13.5 12.6 L11.4 10.5 L7.2 14.7 L5.3 12.8 L9.5 8.6 L7.4 6.5 L10.6 5.8 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="mini-btn" data-act="edit" aria-label="编辑">
+                  <svg viewBox="0 0 20 20" fill="none"><path d="M4 16 L7.4 15.2 L15.4 7.2 L12.8 4.6 L4.8 12.6 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="mini-btn ${isConfirm ? "danger-confirm" : ""}" data-act="delete" aria-label="删除">
+                  ${isConfirm ? "确认删?" : `<svg viewBox="0 0 20 20" fill="none"><path d="M5.5 6.5 H14.5 M7.2 6.5 V15.2 H12.8 V6.5 M8.5 4.2 H11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+                </button>
+              </div>
+            </div>
+            <div class="mem-content">${escapeHtml(m.content)}</div>
+            ${m.reason ? `<div class="mem-reason">记录原因：${escapeHtml(m.reason)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderDrafts() {
+      if (!drafts.length) {
+        listWrapEl.innerHTML = `<div class="empty-state">目前没有待审核的候选记忆。<br/>当你在「记忆引擎与规则」里开启「入库前需我确认」时，新提炼的印象会先放在这里等你点头。</div>`;
+        return;
+      }
+      listWrapEl.innerHTML = drafts.map((d) => {
+        const scopeCls = d.scope === "global" ? "global" : "exclusive";
+        const conflictHtml = d.conflict_old_content
+          ? `<div class="conflict-box">拟更新旧记忆：${escapeHtml(d.conflict_old_content)}</div>`
+          : "";
+        return `
+          <div class="mem-card draft-card" data-draft-id="${escapeHtml(d.id)}">
+            <div class="mem-top">
+              <div class="mem-tags">
+                <span class="tag-chip">${escapeHtml(d.category)}</span>
+                <span class="tag-chip ${scopeCls}">${escapeHtml(getCharNameByScope(d.scope))}</span>
+                ${getSourceBadge(d.source)}
+              </div>
+              <div class="mem-ops">
+                <button class="btn-primary" style="height:22px;padding:0 8px;font-size:10.2px;" data-dact="approve">通过入库</button>
+                <button class="btn-secondary" style="height:22px;padding:0 7px;font-size:10.2px;" data-dact="edit">改一下</button>
+                <button class="btn-secondary" style="height:22px;padding:0 7px;font-size:10.2px;color:#be123c;" data-dact="reject">丢掉</button>
+              </div>
+            </div>
+            ${conflictHtml}
+            <div class="mem-content">${escapeHtml(d.content)}</div>
+            ${d.reason ? `<div class="mem-reason">角色想记住的原因：${escapeHtml(d.reason)}</div>` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderImpression() {
+      const cid = selectedImpCharId || activeCharacterId || (characters[0] ? characters[0].id : "");
+      const ch = characters.find((c) => c.id === cid) || { id: cid, name: "角色" };
+      const imp = impressions[cid] || { character_id: cid, summary: "", tags: [], relationship_tone: "", updated_at: 0 };
+      btnImpEdit.textContent = impEditMode ? "取消编辑" : "手动编辑";
+      btnImpGen.disabled = impGenerating;
+      btnImpGen.textContent = impGenerating ? "正在写..." : "让角色重写";
+
+      if (impEditMode) {
+        listWrapEl.innerHTML = `
+          <div class="imp-card">
+            <div class="imp-head">
+              <div class="imp-title">编辑「${escapeHtml(ch.name)}眼中的我」</div>
+            </div>
+            <div class="form-row">
+              <span class="form-label">相处底色：</span>
+              <input id="imp-in-tone" class="imp-input" placeholder="如：偏爱又粘人的专属小女仆视角" value="${escapeHtml(imp.relationship_tone || "")}" />
+            </div>
+            <div class="form-row">
+              <span class="form-label">印象标签：</span>
+              <input id="imp-in-tags" class="imp-input" placeholder="用顿号或逗号隔开，如：极简强迫症、嘴硬心细、爱折腾AI" value="${escapeHtml((imp.tags || []).join("、"))}" />
+            </div>
+            <textarea id="imp-in-summary" class="field-textarea" style="min-height:140px;max-height:260px;" placeholder="以「${escapeHtml(ch.name)}」的第一人称视角，写下她对你的真实看法与印象...">${escapeHtml(imp.summary || "")}</textarea>
+            <div style="display:flex;justify-content:flex-end;gap:6px;">
+              <button id="btn-imp-cancel-inline" class="btn-secondary">取消</button>
+              <button id="btn-imp-save-inline" class="btn-primary">保存印象</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("btn-imp-cancel-inline").addEventListener("click", () => {
+          impEditMode = false;
+          renderImpression();
+        });
+        document.getElementById("btn-imp-save-inline").addEventListener("click", async () => {
+          const summary = (document.getElementById("imp-in-summary").value || "").trim();
+          const tone = (document.getElementById("imp-in-tone").value || "").trim();
+          const rawTags = (document.getElementById("imp-in-tags").value || "").trim();
+          const tags = rawTags ? rawTags.split(/[、,，\s]+/).map((s) => s.trim()).filter(Boolean) : [];
+          try {
+            const resp = await fetch(`${BACKEND_HTTP}/api/memories/impressions/${encodeURIComponent(cid)}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ summary, tags, relationship_tone: tone }),
+            });
+            const data = await resp.json();
+            if (data.ok) {
+              impressions[cid] = data.impression;
+              impEditMode = false;
+              renderImpression();
+              showToast(`已保存「${ch.name}眼中的我」`);
+            } else {
+              showToast(data.error || "保存失败");
+            }
+          } catch (_e) {
+            showToast("保存失败，请检查后台连接");
+          }
+        });
+        return;
+      }
+
+      if (!imp.summary) {
+        listWrapEl.innerHTML = `
+          <div class="empty-state">
+            「${escapeHtml(ch.name)}」还没有写下对你的整体印象。<br/>
+            点右上角「让角色重写」即可根据记忆本生成她的第一人称视角，或点「手动编辑」自己润色。
+          </div>
+        `;
+      } else {
+        const tagsHtml = (imp.tags || []).length
+          ? `<div class="imp-tags">${imp.tags.map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`).join("")}</div>`
+          : "";
+        const toneHtml = imp.relationship_tone
+          ? `<span class="imp-tone">${escapeHtml(imp.relationship_tone)}</span>`
+          : "";
+        const timeStr = imp.updated_at ? new Date(imp.updated_at * 1000).toLocaleString("zh-CN", { hour12: false }) : "";
+
+        listWrapEl.innerHTML = `
+          <div class="imp-card">
+            <div class="imp-head">
+              <div class="imp-title">${escapeHtml(ch.name)}眼中的我</div>
+              ${toneHtml}
+            </div>
+            ${tagsHtml}
+            <div class="imp-body">${escapeHtml(imp.summary)}</div>
+            <div class="imp-foot">
+              <span>每次与「${escapeHtml(ch.name)}」对话时都会自然带入 · 动态变动${memSettings.impression_require_approval !== false ? "需你审核" : "静默生效"}</span>
+              <span>${timeStr ? `更新于 ${escapeHtml(timeStr)}` : ""}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      // 1. 待审核的动态印象/癖好变化草稿
+      const charDrafts = impressionDrafts.filter((d) => d.character_id === cid);
+      if (charDrafts.length > 0) {
+        const draftsHtml = charDrafts.map((d) => {
+          const typeLabel = d.draft_type === "impression"
+            ? "想更新「她眼中的我」"
+            : (d.draft_type === "quirk_update" ? "想修改一条「个人癖好」" : "新发现一条「个人癖好」");
+          const newBody = d.draft_type === "impression" ? d.new_summary : d.new_quirk;
+          const oldHtml = d.old_content ? `<div class="conflict-box">原本记录：${escapeHtml(d.old_content.slice(0, 120))}${d.old_content.length > 120 ? "..." : ""}</div>` : "";
+          return `
+            <div class="mem-card draft-card" data-imp-draft-id="${escapeHtml(d.id)}">
+              <div class="mem-top">
+                <div class="mem-tags">
+                  <span class="tag-chip global">${escapeHtml(typeLabel)}</span>
+                  <span class="tag-chip src-auto">动态待审核</span>
+                </div>
+                <div class="mem-ops">
+                  <button class="btn-primary" style="height:22px;padding:0 8px;font-size:10.2px;" data-impd-act="approve">同意更新</button>
+                  <button class="btn-secondary" style="height:22px;padding:0 7px;font-size:10.2px;color:#be123c;" data-impd-act="reject">忽略</button>
+                </div>
+              </div>
+              ${oldHtml}
+              <div class="mem-content">${escapeHtml(newBody)}</div>
+              ${d.reason ? `<div class="mem-reason">变化原因：${escapeHtml(d.reason)}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+        listWrapEl.insertAdjacentHTML("afterbegin", draftsHtml);
+      }
+
+      // 2. 角色记下的我的癖好（支持标签分类筛选 + 自定义新增标签 + 批量管理）
+      const allCharQuirks = quirks.filter((q) => q.character_id === cid);
+      const charQuirks = quirkFilterCat === "all"
+        ? allCharQuirks
+        : allCharQuirks.filter((q) => (q.category || "小怪癖") === quirkFilterCat);
+      const editingQ = editingQuirkId ? allCharQuirks.find((q) => q.id === editingQuirkId) : null;
+      if (editingQ) quirkFormCat = editingQ.category || quirkCategories[0] || "小怪癖";
+      else if (!quirkCategories.includes(quirkFormCat)) quirkFormCat = quirkCategories[0] || "小怪癖";
+
+      const catFilterPills = [
+        `<button type="button" class="pill-btn ${quirkFilterCat === "all" ? "active" : ""}" data-qfilter="all" style="height:21px;font-size:10.2px;padding:0 8px;">全部</button>`,
+        ...quirkCategories.map((c) =>
+          `<button type="button" class="pill-btn ${quirkFilterCat === c ? "active" : ""}" data-qfilter="${escapeHtml(c)}" style="height:21px;font-size:10.2px;padding:0 8px;">${escapeHtml(c)}</button>`
+        ),
+        `<button type="button" id="btn-toggle-add-qcat" class="mini-chip-btn" style="height:21px;font-size:10px;padding:0 7px;">+ 加标签</button>`,
+      ].join("");
+
+      const addCatRowHtml = quirkAddCatOpen ? `
+        <div class="form-row" style="margin-top:2px;">
+          <input id="in-new-qcat" class="imp-input" style="flex:1;height:25px;font-size:11px;" placeholder="输入新癖好分类标签（如：称呼偏爱、反差感），添加后 AI 会自动留意" maxlength="14" />
+          <button id="btn-save-qcat" class="btn-primary" style="height:24px;font-size:10.5px;">添加标签</button>
+          <button id="btn-cancel-qcat" class="btn-secondary" style="height:24px;font-size:10.5px;">取消</button>
+        </div>
+      ` : "";
+
+      const quirkBatchBarHtml = quirkBatchMode ? `
+        <div class="toolbar" style="padding:2px 0;">
+          <div class="filter-group">
+            <span class="sub-hint" style="font-weight:700;color:#5b21b6;">已选 ${selectedQuirkIds.size} 条</span>
+            <button id="btn-q-sel-all" class="mini-chip-btn">全选当前</button>
+            <button id="btn-q-sel-none" class="mini-chip-btn">取消全选</button>
+          </div>
+          <div class="filter-group">
+            <button id="btn-q-batch-del" class="btn-secondary" style="color:${pendingQuirkBatchDel ? "#ffffff" : "#be123c"};background:${pendingQuirkBatchDel ? "#db2777" : "#ffffff"};border-color:#be123c;" ${selectedQuirkIds.size === 0 ? "disabled" : ""}>${pendingQuirkBatchDel && selectedQuirkIds.size > 0 ? `再次点击确认删除 (${selectedQuirkIds.size})` : (selectedQuirkIds.size > 0 ? `删除所选 (${selectedQuirkIds.size})` : "删除所选")}</button>
+            <button id="btn-q-batch-exit" class="btn-secondary">完成</button>
+          </div>
+        </div>
+      ` : "";
+
+      const quirkEditorHtml = quirkEditorOpen ? `
+        <div class="mem-card" style="background:#fffdf9;border-style:dashed;">
+          <div class="form-row">
+            <span class="form-label">分类：</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              ${quirkCategories.map((c) => `<button type="button" class="pill-btn ${quirkFormCat === c ? "active" : ""}" data-qform-cat="${escapeHtml(c)}" style="height:21px;font-size:10.2px;padding:0 8px;">${escapeHtml(c)}</button>`).join("")}
+            </div>
+          </div>
+          <textarea id="q-in-content" class="field-textarea" style="min-height:54px;" placeholder="记下一条关于我的癖好（感官/听觉/穿搭/互动/雷区等，不与正式记忆重复）...">${escapeHtml(editingQ ? editingQ.content : "")}</textarea>
+          <input id="q-in-reason" class="imp-input" placeholder="记录原因（选填）" value="${escapeHtml(editingQ ? (editingQ.reason || "") : "")}" />
+          <div style="display:flex;justify-content:flex-end;gap:6px;">
+            <button id="btn-q-cancel" class="btn-secondary">取消</button>
+            <button id="btn-q-save" class="btn-primary">${editingQ ? "保存修改" : "添加这条癖好"}</button>
+          </div>
+        </div>
+      ` : "";
+
+      const quirkItemsHtml = charQuirks.length
+        ? charQuirks.map((q) => {
+            const isConf = pendingDeleteQuirkId === q.id;
+            const isChecked = selectedQuirkIds.has(q.id);
+            const checkHtml = quirkBatchMode
+              ? `<input type="checkbox" class="proj-check" data-quirk-check="${escapeHtml(q.id)}" ${isChecked ? "checked" : ""} style="margin-right:3px;" />`
+              : "";
+            return `
+              <div class="mem-card" data-quirk-id="${escapeHtml(q.id)}" style="${quirkBatchMode && isChecked ? "border-color:#9333ea;background:#faf5ff;" : ""}">
+                <div class="mem-top">
+                  <div class="mem-tags">
+                    ${checkHtml}
+                    <span class="tag-chip global">${escapeHtml(q.category || "小怪癖")}</span>
+                    ${getSourceBadge(q.source)}
+                  </div>
+                  <div class="mem-ops">
+                    <button class="mini-btn" data-qact="edit" aria-label="编辑">
+                      <svg viewBox="0 0 20 20" fill="none"><path d="M4 16 L7.4 15.2 L15.4 7.2 L12.8 4.6 L4.8 12.6 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="mini-btn ${isConf ? "danger-confirm" : ""}" data-qact="delete" aria-label="删除">
+                      ${isConf ? "确认删?" : `<svg viewBox="0 0 20 20" fill="none"><path d="M5.5 6.5 H14.5 M7.2 6.5 V15.2 H12.8 V6.5 M8.5 4.2 H11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+                    </button>
+                  </div>
+                </div>
+                <div class="mem-content">${escapeHtml(q.content)}</div>
+                ${q.reason ? `<div class="mem-reason">她记下的原因：${escapeHtml(q.reason)}</div>` : ""}
+              </div>
+            `;
+          }).join("")
+        : `<div class="empty-state" style="padding:18px 12px;">当前分类下「${escapeHtml(ch.name)}」还没记下你的癖好，点「+ 记一条」或自定义标签让她在聊天里留意。</div>`;
+
+      listWrapEl.insertAdjacentHTML("beforeend", `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;padding:2px 2px 0;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="font-size:12.5px;font-weight:800;color:#3d2466;">${escapeHtml(ch.name)}记下的我的癖好</span>
+            <span class="badge-num">${allCharQuirks.length}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button id="btn-q-batch-mode" class="btn-secondary" style="height:23px;font-size:10.5px;">${quirkBatchMode ? "退出批量" : "批量管理"}</button>
+            <button id="btn-add-quirk" class="btn-primary" style="height:23px;font-size:10.5px;">+ 记一条</button>
+          </div>
+        </div>
+        <div class="filter-group" style="margin-top:2px;">${catFilterPills}</div>
+        ${addCatRowHtml}
+        ${quirkBatchBarHtml}
+        ${quirkEditorHtml}
+        ${quirkItemsHtml}
+      `);
+
+      listWrapEl.querySelectorAll("[data-qfilter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          quirkFilterCat = btn.getAttribute("data-qfilter") || "all";
+          renderImpression();
+        });
+      });
+      listWrapEl.querySelectorAll("[data-qform-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          quirkFormCat = btn.getAttribute("data-qform-cat") || quirkCategories[0] || "小怪癖";
+          renderImpression();
+        });
+      });
+      const btnToggleAddQcat = document.getElementById("btn-toggle-add-qcat");
+      if (btnToggleAddQcat) {
+        btnToggleAddQcat.addEventListener("click", () => {
+          quirkAddCatOpen = !quirkAddCatOpen;
+          renderImpression();
+        });
+      }
+      const btnCancelQcat = document.getElementById("btn-cancel-qcat");
+      if (btnCancelQcat) {
+        btnCancelQcat.addEventListener("click", () => { quirkAddCatOpen = false; renderImpression(); });
+      }
+      const btnSaveQcat = document.getElementById("btn-save-qcat");
+      if (btnSaveQcat) {
+        btnSaveQcat.addEventListener("click", async () => {
+          const name = (document.getElementById("in-new-qcat").value || "").trim();
+          if (!name) { showToast("请输入标签名称"); return; }
+          const resp = await fetch(`${BACKEND_HTTP}/api/memories/quirk-categories`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name }),
+          });
+          const data = await resp.json();
+          if (data.ok) {
+            quirkCategories = data.quirk_categories || quirkCategories;
+            quirkAddCatOpen = false;
+            quirkFormCat = name;
+            renderImpression();
+            showToast(`已添加分类「${name}」，AI 聊天时会自动留意这个维度`);
+          } else {
+            showToast(data.error || "添加失败");
+          }
+        });
+      }
+
+      const btnQBatchMode = document.getElementById("btn-q-batch-mode");
+      if (btnQBatchMode) {
+        btnQBatchMode.addEventListener("click", () => {
+          quirkBatchMode = !quirkBatchMode;
+          if (!quirkBatchMode) { selectedQuirkIds.clear(); pendingQuirkBatchDel = false; }
+          renderImpression();
+        });
+      }
+      const btnQBatchExit = document.getElementById("btn-q-batch-exit");
+      if (btnQBatchExit) {
+        btnQBatchExit.addEventListener("click", () => {
+          quirkBatchMode = false; selectedQuirkIds.clear(); pendingQuirkBatchDel = false; renderImpression();
+        });
+      }
+      const btnQSelAll = document.getElementById("btn-q-sel-all");
+      if (btnQSelAll) {
+        btnQSelAll.addEventListener("click", () => {
+          charQuirks.forEach((q) => selectedQuirkIds.add(q.id));
+          pendingQuirkBatchDel = false;
+          renderImpression();
+        });
+      }
+      const btnQSelNone = document.getElementById("btn-q-sel-none");
+      if (btnQSelNone) {
+        btnQSelNone.addEventListener("click", () => {
+          selectedQuirkIds.clear();
+          pendingQuirkBatchDel = false;
+          renderImpression();
+        });
+      }
+      const btnQBatchDel = document.getElementById("btn-q-batch-del");
+      if (btnQBatchDel) {
+        btnQBatchDel.addEventListener("click", async () => {
+          if (selectedQuirkIds.size === 0) return;
+          if (!pendingQuirkBatchDel) {
+            pendingQuirkBatchDel = true;
+            renderImpression();
+            return;
+          }
+          const ids = Array.from(selectedQuirkIds);
+          const resp = await fetch(`${BACKEND_HTTP}/api/memories/quirks/batch-delete`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids }),
+          });
+          const data = await resp.json();
+          if (data.ok) {
+            selectedQuirkIds.clear();
+            pendingQuirkBatchDel = false;
+            quirkBatchMode = false;
+            await loadMemories();
+            showToast(`已批量删除 ${data.removed || ids.length} 条癖好（已自动留快照）`);
+          }
+        });
+      }
+      listWrapEl.querySelectorAll("[data-quirk-check]").forEach((cb) => {
+        cb.addEventListener("change", () => {
+          const qid = cb.getAttribute("data-quirk-check");
+          if (cb.checked) selectedQuirkIds.add(qid);
+          else selectedQuirkIds.delete(qid);
+          pendingQuirkBatchDel = false;
+          renderImpression();
+        });
+      });
+
+      const btnAddQ = document.getElementById("btn-add-quirk");
+      if (btnAddQ) {
+        btnAddQ.addEventListener("click", () => {
+          editingQuirkId = null;
+          quirkEditorOpen = !quirkEditorOpen;
+          renderImpression();
+        });
+      }
+      const btnQCancel = document.getElementById("btn-q-cancel");
+      if (btnQCancel) {
+        btnQCancel.addEventListener("click", () => {
+          quirkEditorOpen = false;
+          editingQuirkId = null;
+          renderImpression();
+        });
+      }
+      const btnQSave = document.getElementById("btn-q-save");
+      if (btnQSave) {
+        btnQSave.addEventListener("click", async () => {
+          const content = (document.getElementById("q-in-content").value || "").trim();
+          const reason = (document.getElementById("q-in-reason").value || "").trim();
+          if (!content) { showToast("内容不能为空"); return; }
+          try {
+            const url = editingQuirkId
+              ? `${BACKEND_HTTP}/api/memories/quirks/${encodeURIComponent(editingQuirkId)}`
+              : `${BACKEND_HTTP}/api/memories/quirks/${encodeURIComponent(cid)}`;
+            const method = editingQuirkId ? "PUT" : "POST";
+            const resp = await fetch(url, {
+              method,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ content, category: quirkFormCat, reason }),
+            });
+            const data = await resp.json();
+            if (data.ok) {
+              quirkEditorOpen = false;
+              editingQuirkId = null;
+              await loadMemories();
+              showToast("已保存这条癖好");
+            } else {
+              showToast(data.error || "保存失败");
+            }
+          } catch (_e) {
+            showToast("保存失败，请检查后台连接");
+          }
+        });
+      }
+
+      listWrapEl.querySelectorAll("[data-impd-act]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const card = btn.closest("[data-imp-draft-id]");
+          const did = card ? card.getAttribute("data-imp-draft-id") : "";
+          const act = btn.getAttribute("data-impd-act");
+          if (!did) return;
+          const resp = await fetch(`${BACKEND_HTTP}/api/memories/impression-drafts/${encodeURIComponent(did)}/${act}`, { method: "POST" });
+          const data = await resp.json();
+          if (data.ok) {
+            await loadMemories();
+            showToast(act === "approve" ? "已同意更新（已自动留快照）" : "已忽略该条变动");
+          }
+        });
+      });
+
+      listWrapEl.querySelectorAll("[data-qact]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const card = btn.closest("[data-quirk-id]");
+          const qid = card ? card.getAttribute("data-quirk-id") : "";
+          const act = btn.getAttribute("data-qact");
+          if (!qid) return;
+          if (act === "edit") {
+            editingQuirkId = qid;
+            quirkEditorOpen = true;
+            renderImpression();
+            return;
+          }
+          if (act === "delete") {
+            if (pendingDeleteQuirkId !== qid) {
+              pendingDeleteQuirkId = qid;
+              renderImpression();
+              return;
+            }
+            pendingDeleteQuirkId = null;
+            const resp = await fetch(`${BACKEND_HTTP}/api/memories/quirks/${encodeURIComponent(qid)}`, { method: "DELETE" });
+            const data = await resp.json();
+            if (data.ok) {
+              await loadMemories();
+              showToast("已删除该条个人癖好");
+            }
+          }
+        });
+      });
+    }
+
+    async function loadMemories() {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories`);
+        const data = await resp.json();
+        memories = data.memories || [];
+        drafts = data.drafts || [];
+        taskNotes = data.task_notes || [];
+        impressions = data.impressions || {};
+        quirks = data.quirks || [];
+        if (Array.isArray(data.quirk_categories) && data.quirk_categories.length) {
+          quirkCategories = data.quirk_categories;
+        }
+        impressionDrafts = data.impression_drafts || [];
+        memSettings = data.settings || {};
+        categories = data.categories || categories;
+        characters = data.characters || [];
+        activeCharacterId = data.active_character_id || "hajimi";
+        agyModels = data.agy_models || [];
+        const idx = data.index_stats || { indexed_turns: 0, indexed_convs: 0 };
+        indexStatEl.textContent = `本地检索目录：${idx.indexed_convs} 段对话 / ${idx.indexed_turns} 片段`;
+        renderCharSelects();
+        syncSettingsUi();
+        renderList();
+      } catch (_e) {
+        listWrapEl.innerHTML = `<div class="empty-state">无法连接本地后台，请确认哈基米后台已启动。</div>`;
+      }
+    }
+
+    async function saveMemorySettingsPatch(patch, silent = false) {
+      const resp = await fetch(`${BACKEND_HTTP}/api/memories/settings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        memSettings = data.settings;
+        syncSettingsUi();
+        if (!silent) showToast("活体记忆规则已保存");
+      } else {
+        showToast(data.error || "保存失败");
+      }
+    }
+
+    // 活体记忆开关事件
+    document.getElementById("wrap-auto-toggle").addEventListener("click", () => {
+      const next = !Boolean(memSettings.auto_memory_enabled);
+      saveMemorySettingsPatch({ auto_memory_enabled: next }, true);
+      showToast(next ? "已开启自动记忆（默认静默直存+自动备份）" : "已关闭自动记忆");
+    });
+    btnToggleCfg.addEventListener("click", () => {
+      livingSubEl.classList.toggle("open");
+    });
+    document.getElementById("wrap-approval-toggle").addEventListener("click", () => {
+      const next = !Boolean(memSettings.require_approval);
+      saveMemorySettingsPatch({ require_approval: next }, true);
+      showToast(next ? "已开启：新记忆先放进待审核草稿" : "已切换为：静默直存 + 自动留快照");
+    });
+    document.getElementById("wrap-feedback-toggle").addEventListener("click", () => {
+      const next = !(memSettings.micro_feedback !== false);
+      saveMemorySettingsPatch({ micro_feedback: next }, true);
+    });
+    document.getElementById("wrap-imp-dynamic-toggle").addEventListener("click", () => {
+      const next = !(memSettings.impression_dynamic_enabled !== false);
+      saveMemorySettingsPatch({ impression_dynamic_enabled: next }, true);
+      showToast(next ? "已开启：角色会随聊天动态演化印象与癖好" : "已关闭：保持当前印象与癖好不变");
+    });
+    document.getElementById("wrap-imp-approval-toggle").addEventListener("click", () => {
+      const next = !(memSettings.impression_require_approval !== false);
+      saveMemorySettingsPatch({ impression_require_approval: next }, true);
+      showToast(next ? "已开启：印象与癖好变动前必须先经你审核" : "已切换为：允许角色静默更新（自动留快照）");
+    });
+    selEngine.addEventListener("change", () => {
+      agyModelBox.style.display = selEngine.value === "agy_lite" ? "flex" : "none";
+      ollamaBox.style.display = selEngine.value === "ollama" ? "grid" : "none";
+    });
+    btnSaveCfg.addEventListener("click", () => {
+      saveMemorySettingsPatch({
+        auto_memory_scope: selAutoScope.value,
+        auto_trigger_turns: Number(selTriggerTurns.value || 3),
+        extractor_engine: selEngine.value,
+        agy_model: selAgyModel.value || "auto",
+        ollama_base_url: inOllamaUrl.value.trim(),
+        ollama_model: inOllamaModel.value.trim(),
+        ollama_embed_model: inOllamaEmbed.value.trim(),
+      });
+    });
+    btnTestOllama.addEventListener("click", async () => {
+      ollamaTestMsg.textContent = "正在检测本机 Ollama...";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/test-ollama`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ base_url: inOllamaUrl.value.trim() }),
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          const list = data.models || [];
+          if (list.length) {
+            if (!list.includes(inOllamaModel.value.trim())) inOllamaModel.value = list[0];
+            ollamaTestMsg.textContent = `连接成功！已发现本机模型：${list.slice(0, 6).join("、")}`;
+          } else {
+            ollamaTestMsg.textContent = "已连上 Ollama，但本机还没拉取任何模型。";
+          }
+        } else {
+          ollamaTestMsg.textContent = data.error || "连接失败";
+        }
+      } catch (_e) {
+        ollamaTestMsg.textContent = "检测失败，请确认本机 Ollama 已运行。";
+      }
+    });
+
+    // 页签与筛选事件
+    tabMemoriesBtn.addEventListener("click", () => { activeTab = "memories"; syncTabUi(); });
+    tabImpressionBtn.addEventListener("click", () => { activeTab = "impression"; syncTabUi(); });
+    tabTasksBtn.addEventListener("click", () => { activeTab = "tasks"; syncTabUi(); });
+    tabDraftsBtn.addEventListener("click", () => { activeTab = "drafts"; syncTabUi(); });
+
+    // 任务笔记事件
+    document.querySelectorAll("[data-task-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        taskFilter = btn.getAttribute("data-task-filter") || "all";
+        document.querySelectorAll("[data-task-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderTaskNotes();
+      });
+    });
+    btnAddTask.addEventListener("click", () => openTaskEditor(null));
+    btnTaskCancel.addEventListener("click", closeTaskEditor);
+    taskScopeGlobalBtn.addEventListener("click", () => {
+      taskFormScope = "global";
+      syncTaskFormUi();
+    });
+    taskScopeCharSelect.addEventListener("change", () => {
+      taskFormScope = taskScopeCharSelect.value || "global";
+      syncTaskFormUi();
+    });
+    wrapTaskEnabledToggle.addEventListener("click", () => {
+      taskFormEnabled = !taskFormEnabled;
+      syncTaskFormUi();
+    });
+    btnTaskSave.addEventListener("click", async () => {
+      const content = fTaskContent.value.trim();
+      const title = fTaskTitle.value.trim();
+      if (!content) {
+        showToast("请先写下常驻任务的内容");
+        fTaskContent.focus();
+        return;
+      }
+      try {
+        const url = editingTaskId
+          ? `${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(editingTaskId)}`
+          : `${BACKEND_HTTP}/api/task-notes`;
+        const method = editingTaskId ? "PATCH" : "POST";
+        const resp = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            content,
+            scope: taskFormScope,
+            enabled: taskFormEnabled,
+          }),
+        });
+        const data = await resp.json();
+        if (data.ok && data.task_note) {
+          closeTaskEditor();
+          await loadMemories();
+          showToast(editingTaskId ? "任务笔记已更新" : (taskFormEnabled ? "常驻任务已保存并开启" : "任务已保存（当前暂停）"));
+        } else {
+          showToast(data.error || "保存失败");
+        }
+      } catch (_e) {
+        showToast("保存失败，请检查后台连接");
+      }
+    });
+
+    impCharSelect.addEventListener("change", () => {
+      selectedImpCharId = impCharSelect.value;
+      impEditMode = false;
+      renderImpression();
+    });
+    btnImpEdit.addEventListener("click", () => {
+      impEditMode = !impEditMode;
+      renderImpression();
+    });
+    const modalImpRewrite = document.getElementById("modal-imp-rewrite");
+    const impRewriteTitleEl = document.getElementById("imp-rewrite-title");
+    const impRewriteQuoteEl = document.getElementById("imp-rewrite-quote");
+    const inImpRewriteHint = document.getElementById("in-imp-rewrite-hint");
+    const btnCloseImpRewrite = document.getElementById("btn-close-imp-rewrite");
+    const btnImpRewriteFree = document.getElementById("btn-imp-rewrite-free");
+    const btnImpRewriteGuided = document.getElementById("btn-imp-rewrite-guided");
+
+    function getRewriteVoiceCopy(cid, charName) {
+      if (cid === "hajimi") {
+        return {
+          title: "哈基米歪着脑袋问你",
+          quote: "「主人，要我重新写一份心里对你的印象吗？动笔前有没有想叮嘱我的地方——比如想让我多记着哪件事，或者换种更合你心意的口吻？不提也没关系，我就按平时最真实的感受直接写给你看。」",
+          placeholder: "想叮嘱哈基米什么？（比如重点写哪方面、调整语气……留空可直接点「随你心意直接写」）",
+          freeBtn: "随你心意直接写",
+          guidedBtn: "按我说的重写",
+          emptyHintToast: "还没告诉哈基米你的想法呢，或者直接点「随你心意直接写」",
+          writingToast: "哈基米正在重新写对你的印象…",
+          doneToast: "哈基米已经重新写好啦",
+        };
+      }
+      const name = charName || "我";
+      return {
+        title: `${name}停下笔看着你`,
+        quote: `「想让我把眼中的你重新写一遍吗？动笔之前，有没有什么想特意提醒我的地方，或者希望我调整的语气和重点？不想干涉的话，我就按自己心里最真实的印象直接写啦。」`,
+        placeholder: `想对${name}提什么意见？（留空可直接点「随你心意直接写」）`,
+        freeBtn: "随你心意直接写",
+        guidedBtn: "按我说的重写",
+        emptyHintToast: `还没对${name}说出你的想法呢，或者直接点「随你心意直接写」`,
+        writingToast: `${name}正在重新落笔写对你的印象…`,
+        doneToast: `${name}已经重新写好啦`,
+      };
+    }
+
+    function getCharNameById(cid) {
+      const hit = (characters || []).find((c) => c.id === cid);
+      return hit ? hit.name : (cid || "角色");
+    }
+
+    function openImpRewriteModal() {
+      const cid = selectedImpCharId || activeCharacterId;
+      if (!cid || impGenerating) return;
+      const charName = getCharNameById(cid);
+      const copy = getRewriteVoiceCopy(cid, charName);
+      impRewriteTitleEl.textContent = copy.title;
+      impRewriteQuoteEl.textContent = copy.quote;
+      inImpRewriteHint.placeholder = copy.placeholder;
+      inImpRewriteHint.value = "";
+      btnImpRewriteFree.textContent = copy.freeBtn;
+      btnImpRewriteGuided.textContent = copy.guidedBtn;
+      modalImpRewrite.classList.add("open");
+      setTimeout(() => inImpRewriteHint.focus(), 60);
+    }
+
+    function closeImpRewriteModal() {
+      modalImpRewrite.classList.remove("open");
+    }
+
+    async function runImpressionRewrite(cid, userHint) {
+      if (!cid || impGenerating) return;
+      const copy = getRewriteVoiceCopy(cid, getCharNameById(cid));
+      closeImpRewriteModal();
+      impGenerating = true;
+      impEditMode = false;
+      renderImpression();
+      showToast(copy.writingToast);
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/impressions/${encodeURIComponent(cid)}/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_hint: userHint || "" }),
+        });
+        const data = await resp.json();
+        if (data.ok && data.impression) {
+          impressions[cid] = data.impression;
+          showToast(copy.doneToast);
+        } else {
+          showToast(data.error || "重写失败");
+        }
+      } catch (_e) {
+        showToast("重写失败，请检查后台连接");
+      } finally {
+        impGenerating = false;
+        renderImpression();
+      }
+    }
+
+    btnImpGen.addEventListener("click", () => {
+      openImpRewriteModal();
+    });
+    btnCloseImpRewrite.addEventListener("click", closeImpRewriteModal);
+    modalImpRewrite.addEventListener("click", (e) => {
+      if (e.target === modalImpRewrite) closeImpRewriteModal();
+    });
+    btnImpRewriteFree.addEventListener("click", () => {
+      const cid = selectedImpCharId || activeCharacterId;
+      runImpressionRewrite(cid, "");
+    });
+    btnImpRewriteGuided.addEventListener("click", () => {
+      const cid = selectedImpCharId || activeCharacterId;
+      const hint = inImpRewriteHint.value.trim();
+      if (!hint) {
+        const copy = getRewriteVoiceCopy(cid, getCharNameById(cid));
+        showToast(copy.emptyHintToast);
+        inImpRewriteHint.focus();
+        return;
+      }
+      runImpressionRewrite(cid, hint);
+    });
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.getAttribute("data-filter");
+        charFilterSelect.value = "";
+        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderList();
+      });
+    });
+    charFilterSelect.addEventListener("change", () => {
+      const val = charFilterSelect.value;
+      if (val) {
+        currentFilter = val;
+        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+      } else {
+        currentFilter = "all";
+        document.querySelector('[data-filter="all"]').classList.add("active");
+      }
+      renderList();
+    });
+
+    btnAddMem.addEventListener("click", () => openEditor(null, false));
+    btnBatchMode.addEventListener("click", () => {
+      batchMode = !batchMode;
+      if (!batchMode) { selectedMemIds.clear(); pendingBatchDelete = false; }
+      syncBatchUi();
+      renderList();
+    });
+    btnBatchExit.addEventListener("click", () => {
+      batchMode = false;
+      selectedMemIds.clear();
+      pendingBatchDelete = false;
+      syncBatchUi();
+      renderList();
+    });
+    btnMemSelectAll.addEventListener("click", () => {
+      const visible = memories.filter((m) => currentFilter === "all" || m.scope === currentFilter);
+      selectedMemIds = new Set(visible.map((m) => m.id));
+      pendingBatchDelete = false;
+      syncBatchUi();
+      renderList();
+    });
+    btnMemSelectNone.addEventListener("click", () => {
+      selectedMemIds.clear();
+      pendingBatchDelete = false;
+      syncBatchUi();
+      renderList();
+    });
+    btnBatchDelete.addEventListener("click", async () => {
+      if (!selectedMemIds.size) return;
+      if (!pendingBatchDelete) {
+        pendingBatchDelete = true;
+        syncBatchUi();
+        return;
+      }
+      const ids = Array.from(selectedMemIds);
+      pendingBatchDelete = false;
+      const r = await fetch(`${BACKEND_HTTP}/api/memories/batch-delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids }),
+      });
+      const d = await r.json();
+      if (d.ok) {
+        selectedMemIds.clear();
+        batchMode = false;
+        syncBatchUi();
+        showToast(`已批量删除 ${d.removed} 条记忆（已自动留快照可回滚）`);
+        await loadMemories();
+      }
+    });
+    listWrapEl.addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-mem-check]");
+      if (!cb) return;
+      const id = cb.getAttribute("data-mem-check");
+      if (cb.checked) selectedMemIds.add(id);
+      else selectedMemIds.delete(id);
+      pendingBatchDelete = false;
+      syncBatchUi();
+      renderList();
+    });
+    btnCancel.addEventListener("click", closeEditor);
+    catGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      formCat = btn.getAttribute("data-cat");
+      renderCatButtons();
+    });
+    scopeGlobalBtn.addEventListener("click", () => { formScope = "global"; syncScopeFormUi(); });
+    scopeCharSelect.addEventListener("change", () => {
+      formScope = scopeCharSelect.value || "global";
+      syncScopeFormUi();
+    });
+
+    btnSave.addEventListener("click", async () => {
+      const content = fContent.value.trim();
+      if (!content) { showToast("请先写点想记住的内容哦"); return; }
+      try {
+        if (editingDraftId) {
+          const resp = await fetch(`${BACKEND_HTTP}/api/memories/drafts/${encodeURIComponent(editingDraftId)}/approve`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content, category: formCat, scope: formScope }),
+          });
+          const data = await resp.json();
+          if (!data.ok) throw new Error(data.error || "入库失败");
+          showToast("已修改并收入正式记忆");
+        } else {
+          const url = editingId ? `${BACKEND_HTTP}/api/memories/${encodeURIComponent(editingId)}` : `${BACKEND_HTTP}/api/memories`;
+          const method = editingId ? "PUT" : "POST";
+          const resp = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ content, category: formCat, scope: formScope }),
+          });
+          const data = await resp.json();
+          if (!data.ok) throw new Error(data.error || "保存失败");
+          showToast(editingId ? "已更新这条记忆" : "已牢牢记下来啦");
+        }
+        closeEditor();
+        await loadMemories();
+      } catch (err) {
+        showToast(err.message || "保存失败");
+      }
+    });
+
+    // 列表点击（正式记忆 + 待审核草稿）
+    listWrapEl.addEventListener("click", async (e) => {
+      const dbtn = e.target.closest("[data-dact]");
+      if (dbtn) {
+        const card = dbtn.closest(".mem-card");
+        const did = card ? card.getAttribute("data-draft-id") : "";
+        const draft = drafts.find((x) => x.id === did);
+        const act = dbtn.getAttribute("data-dact");
+        if (!draft) return;
+        if (act === "approve") {
+          const r = await fetch(`${BACKEND_HTTP}/api/memories/drafts/${encodeURIComponent(did)}/approve`, { method: "POST" });
+          const d = await r.json();
+          if (d.ok) { showToast("已通过并收入正式记忆"); await loadMemories(); }
+        } else if (act === "edit") {
+          openEditor(draft, true);
+        } else if (act === "reject") {
+          await fetch(`${BACKEND_HTTP}/api/memories/drafts/${encodeURIComponent(did)}`, { method: "DELETE" });
+          showToast("已丢弃这条草稿");
+          await loadMemories();
+        }
+        return;
+      }
+
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const card = btn.closest(".mem-card");
+      const id = card ? card.getAttribute("data-id") : "";
+      const item = memories.find((x) => x.id === id);
+      if (!item) return;
+      const act = btn.getAttribute("data-act");
+
+      if (act === "pin") {
+        await fetch(`${BACKEND_HTTP}/api/memories/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pinned: !item.pinned }),
+        });
+        await loadMemories();
+      } else if (act === "edit") {
+        openEditor(item, false);
+      } else if (act === "delete") {
+        if (pendingDeleteId !== id) {
+          pendingDeleteId = id;
+          renderList();
+          setTimeout(() => { if (pendingDeleteId === id) { pendingDeleteId = null; renderList(); } }, 3500);
+          return;
+        }
+        pendingDeleteId = null;
+        await fetch(`${BACKEND_HTTP}/api/memories/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showToast("已删除这条记忆");
+        await loadMemories();
+      }
+    });
+
+    btnApproveAll.addEventListener("click", async () => {
+      if (!drafts.length) return;
+      const r = await fetch(`${BACKEND_HTTP}/api/memories/drafts/approve-all`, { method: "POST" });
+      const d = await r.json();
+      if (d.ok) { showToast(`已全部通过 ${d.count} 条记忆`); await loadMemories(); }
+    });
+    btnClearDrafts.addEventListener("click", async () => {
+      if (!drafts.length) return;
+      await fetch(`${BACKEND_HTTP}/api/memories/drafts/clear`, { method: "POST" });
+      showToast("已清空待审核草稿");
+      await loadMemories();
+    });
+
+    // -------------------- 历史一键导入向导 --------------------
+    function renderImportProjList() {
+      importSelCountEl.textContent = `已选 ${selectedImportPids.size} / ${importAllProjs.length}`;
+      if (!importAllProjs.length) {
+        importProjList.innerHTML = `<div class="sub-hint">暂未发现可扫描的 AGY 历史对话。</div>`;
+        return;
+      }
+      importProjList.innerHTML = importAllProjs.map((p) => {
+        const checked = selectedImportPids.has(p.id);
+        return `
+          <label class="proj-item ${checked ? "checked" : ""}">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <input type="checkbox" class="proj-check" data-pid="${escapeHtml(p.id)}" ${checked ? "checked" : ""} />
+              <b>${escapeHtml(p.name)}</b>
+            </span>
+            <span class="tag-chip">${p.conv_count} 段对话</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    async function refreshImportEstimate() {
+      const pids = Array.from(selectedImportPids);
+      if (!pids.length) {
+        importEstBox.className = "est-box";
+        importEstBox.textContent = "请先勾选至少 1 个项目，系统会先帮你估算耗时与 Token 消耗，经你确认后才开始。";
+        btnStartImport.disabled = true;
+        return;
+      }
+      importEstBox.textContent = "正在扫描勾选范围并估算预计耗时与 Token 消耗...";
+      btnStartImport.disabled = true;
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/import/estimate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project_ids: pids, max_convs_per_project: Number(selImportCap.value || 8) }),
+        });
+        const est = await resp.json();
+        if (!est.matched_convs) {
+          importEstBox.className = "est-box";
+          importEstBox.textContent = "勾选范围内暂时没有足够长的有效对话。";
+          return;
+        }
+        const indexOnly = chkIndexOnly.checked;
+        const durMin = indexOnly ? est.est_index_seconds_min : est.est_seconds_min;
+        const durMax = indexOnly ? est.est_index_seconds_max : est.est_seconds_max;
+        const durLabel = `约 <b>${formatDur(durMin)} ～ ${formatDur(durMax)}</b>`;
+        const safetyNote = est.matched_convs >= 20
+          ? `<br/>防卡顿保护：对话较多，后台将逐段温和节流并严控单段字数，不卡电脑、不爆显存，单段异常自动跳过。`
+          : `<br/>防卡顿保护：后台逐段温和节流处理，随时可点中止，单段异常自动跳过不中断。`;
+
+        if (indexOnly || est.is_zero_cloud_token) {
+          importEstBox.className = "est-box free";
+          importEstBox.innerHTML = `将扫描 <b>${est.matched_convs}</b> 段对话（共 ${est.matched_turns} 条消息）。<br/>预计耗时：${durLabel} ｜ 费用：<b>0 云端 Token</b>（${indexOnly ? "仅建本地检索目录" : "当前本机 Ollama 引擎"}）${safetyNote}`;
+        } else {
+          const low = Math.max(100, Math.round(est.est_total_tokens * 0.85));
+          const high = Math.round(est.est_total_tokens * 1.2);
+          importEstBox.className = "est-box";
+          importEstBox.innerHTML = `将扫描 <b>${est.matched_convs}</b> 段对话（共 ${est.matched_turns} 条消息，约 ${est.total_chars} 字）。<br/>预计耗时：${durLabel} ｜ 预估云端轻量模型：约 <b>${low.toLocaleString()} ～ ${high.toLocaleString()} Tokens</b>${safetyNote}`;
+        }
+        btnStartImport.disabled = false;
+      } catch (_e) {
+        importEstBox.textContent = "估算失败，请重试。";
+      }
+    }
+
+    let latestImportLogs = [];
+
+    function renderImportLogs(logs) {
+      latestImportLogs = Array.isArray(logs) ? logs : [];
+      btnToggleImportLogs.textContent = `查看本次导入日志（${latestImportLogs.length} 条）`;
+      btnCopyImportLogs.style.display = latestImportLogs.length ? "inline-flex" : "none";
+      if (!latestImportLogs.length) {
+        importLogPanel.innerHTML = `<div class="sub-hint">暂无导入记录。</div>`;
+        return;
+      }
+      const labelMap = { ok: "成功", skip: "跳过", error: "暂停", info: "进度" };
+      importLogPanel.innerHTML = latestImportLogs.slice().reverse().map((l) => {
+        const cls = ["ok", "skip", "error", "info"].includes(l.status) ? l.status : "info";
+        return `
+          <div class="log-line">
+            <span class="sub-hint" style="flex-shrink:0;">${escapeHtml(l.time || "")}</span>
+            <span class="log-tag ${cls}">${labelMap[cls] || "日志"}</span>
+            <span><b>${escapeHtml(l.title || "")}</b>：${escapeHtml(l.detail || "")}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderCheckpointBanner(ckpt) {
+      if (!ckpt || !ckpt.has_checkpoint) {
+        importCkptBox.classList.remove("show");
+        return;
+      }
+      importCkptTitle.textContent = `发现未完成的导入进度（已完成 ${ckpt.completed_count} / ${ckpt.total} 段，还剩 ${ckpt.remaining_count} 段）`;
+      importCkptDesc.innerHTML = `前面已处理好的 <b>${ckpt.saved_count + ckpt.updated_count}</b> 条记忆均已安全保存，不会丢失。<br/>上次停下原因：${escapeHtml(ckpt.pause_reason || "尚未跑完")}<br/>建议操作：${escapeHtml(ckpt.next_step_tip || "点下方按钮只接着跑剩下的对话")}`;
+      btnResumeImport.textContent = `接着上次继续（仅剩 ${ckpt.remaining_count} 段）`;
+      importCkptBox.classList.add("show");
+      if (ckpt.logs && ckpt.logs.length) {
+        renderImportLogs(ckpt.logs);
+      }
+    }
+
+    async function openImportWizard() {
+      modalImport.classList.add("open");
+      importProjList.innerHTML = `<div class="sub-hint">正在扫描本机 AGY 项目列表...</div>`;
+      importLogPanel.classList.remove("open");
+      // 先检查后台是否已有正在进行的导入任务或断点，若有则无缝恢复
+      try {
+        const stResp = await fetch(`${BACKEND_HTTP}/api/memories/import/status`);
+        const curSt = await stResp.json();
+        renderCheckpointBanner(curSt.checkpoint);
+        if (curSt && curSt.running) {
+          importCkptBox.classList.remove("show");
+          importProgBox.style.display = "flex";
+          btnStopImport.style.display = "inline-flex";
+          btnStartImport.disabled = true;
+          clearInterval(importPollTimer);
+          importPollTimer = setInterval(pollImportStatus, 800);
+          pollImportStatus();
+        } else if (curSt && curSt.checkpoint && curSt.checkpoint.has_checkpoint) {
+          importProgBox.style.display = "flex";
+          btnStopImport.style.display = "none";
+          importProgText.textContent = "上次导入已停在断点处（可直接点上方续传）";
+          importProgEta.textContent = `已完成 ${curSt.checkpoint.completed_count}/${curSt.checkpoint.total}`;
+          const pct = curSt.checkpoint.total > 0 ? Math.round((curSt.checkpoint.completed_count / curSt.checkpoint.total) * 100) : 0;
+          importProgFill.style.width = `${pct}%`;
+          importProgStat.textContent = `已安全保存：新增 ${curSt.checkpoint.saved_count} · 更新 ${curSt.checkpoint.updated_count} · 草稿 ${curSt.checkpoint.drafted_count} · 跳过异常 ${curSt.checkpoint.failed_count}`;
+          importProgTip.style.display = "none";
+        } else {
+          importProgBox.style.display = "none";
+          btnStopImport.style.display = "none";
+        }
+      } catch (_e) {
+        importProgBox.style.display = "none";
+        btnStopImport.style.display = "none";
+        importCkptBox.classList.remove("show");
+      }
+
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/import/projects`);
+        const data = await resp.json();
+        importAllProjs = data.projects || [];
+        selectedImportPids = new Set(
+          (data.authorized_project_ids || []).filter((id) => importAllProjs.some((p) => p.id === id))
+        );
+        renderImportProjList();
+        importProjList.onchange = (e) => {
+          const cb = e.target.closest("[data-pid]");
+          if (!cb) return;
+          const pid = cb.getAttribute("data-pid");
+          if (cb.checked) selectedImportPids.add(pid);
+          else selectedImportPids.delete(pid);
+          renderImportProjList();
+          refreshImportEstimate();
+        };
+        refreshImportEstimate();
+      } catch (_e) {
+        importProjList.innerHTML = `<div class="sub-hint">扫描项目失败。</div>`;
+      }
+    }
+
+    btnToggleImportLogs.addEventListener("click", () => {
+      importLogPanel.classList.toggle("open");
+    });
+    btnCopyImportLogs.addEventListener("click", async () => {
+      if (!latestImportLogs.length) return;
+      const txt = latestImportLogs.map((l) => `[${l.time}] [${l.status}] ${l.title}: ${l.detail}`).join("\n");
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("已复制本次导入日志到剪贴板");
+      } catch (_e) {
+        showToast("复制失败，请手动选中复制");
+      }
+    });
+    btnResumeImport.addEventListener("click", async () => {
+      btnResumeImport.disabled = true;
+      const r = await fetch(`${BACKEND_HTTP}/api/memories/import/resume`, { method: "POST" });
+      const d = await r.json();
+      btnResumeImport.disabled = false;
+      if (!d.ok) { showToast(d.error || "续传启动失败"); return; }
+      importCkptBox.classList.remove("show");
+      importProgBox.style.display = "flex";
+      btnStopImport.style.display = "inline-flex";
+      btnStartImport.disabled = true;
+      importProgTip.style.display = "none";
+      clearInterval(importPollTimer);
+      importPollTimer = setInterval(pollImportStatus, 800);
+      pollImportStatus();
+    });
+    btnDiscardCkpt.addEventListener("click", async () => {
+      await fetch(`${BACKEND_HTTP}/api/memories/import/discard-checkpoint`, { method: "POST" });
+      importCkptBox.classList.remove("show");
+      importProgBox.style.display = "none";
+      showToast("已清理上次断点，可以重新勾选项目");
+    });
+
+    btnImportSelectAll.addEventListener("click", () => {
+      selectedImportPids = new Set(importAllProjs.map((p) => p.id));
+      renderImportProjList();
+      refreshImportEstimate();
+    });
+    btnImportSelectNone.addEventListener("click", () => {
+      selectedImportPids.clear();
+      renderImportProjList();
+      refreshImportEstimate();
+    });
+
+    async function pollImportStatus() {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/import/status`);
+        const st = await resp.json();
+        const doneNum = Number(st.completed || 0);
+        const total = Number(st.total || 0);
+        const pct = total > 0 ? Math.min(100, Math.round((doneNum / total) * 100)) : 0;
+        importProgFill.style.width = `${st.running ? Math.max(4, pct) : pct}%`;
+        importProgText.textContent = st.running
+          ? `正在处理第 ${st.current} / ${total} 段：${st.current_title || "..."}`
+          : (st.cancelled ? "已手动中止（断点已保存）" : (st.error ? "已自动暂停保护（已存记忆未丢失）" : `历史导入完成！（共 ${total} 段）`));
+        if (st.running) {
+          const etaStr = st.eta_seconds > 0 ? `剩余约 ${formatDur(st.eta_seconds)}` : "即将完成";
+          importProgEta.textContent = `${pct}% · ${etaStr}`;
+        } else {
+          importProgEta.textContent = `${pct}% · 用时 ${formatDur(st.elapsed_seconds || 0)}`;
+        }
+        const failPart = st.failed_count > 0 ? ` · 跳过异常 ${st.failed_count}` : "";
+        importProgStat.textContent = `新增 ${st.saved_count} · 更新 ${st.updated_count} · 草稿 ${st.drafted_count} · 本地索引 ${st.indexed_turns}${failPart}`;
+        if (st.logs) renderImportLogs(st.logs);
+
+        if (!st.running && (st.error || st.next_step_tip)) {
+          importProgTip.style.display = "block";
+          importProgTip.innerHTML = `${st.error ? `<b>原因：</b>${escapeHtml(st.error)}<br/>` : ""}${st.next_step_tip ? `<b>怎么处理：</b>${escapeHtml(st.next_step_tip)}` : ""}`;
+        } else {
+          importProgTip.style.display = "none";
+        }
+
+        if (!st.running) {
+          clearInterval(importPollTimer);
+          importPollTimer = null;
+          btnStopImport.style.display = "none";
+          btnStartImport.disabled = false;
+          renderCheckpointBanner(st.checkpoint);
+          await loadMemories();
+          if (!st.error && !st.cancelled) showToast("历史记忆导入完成啦");
+        }
+      } catch (_e) {}
+    }
+
+    btnOpenImport.addEventListener("click", openImportWizard);
+    btnCloseImport.addEventListener("click", () => modalImport.classList.remove("open"));
+    btnCancelImport.addEventListener("click", () => modalImport.classList.remove("open"));
+    selImportCap.addEventListener("change", refreshImportEstimate);
+    chkIndexOnly.addEventListener("change", refreshImportEstimate);
+    btnStartImport.addEventListener("click", async () => {
+      const pids = Array.from(selectedImportPids);
+      if (!pids.length) return;
+      btnStartImport.disabled = true;
+      importProgBox.style.display = "flex";
+      btnStopImport.style.display = "inline-flex";
+      importProgFill.style.width = "4%";
+      importProgText.textContent = "正在启动分批提炼...";
+      const resp = await fetch(`${BACKEND_HTTP}/api/memories/import/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_ids: pids,
+          max_convs_per_project: Number(selImportCap.value || 8),
+          character_id: activeCharacterId,
+          index_only: chkIndexOnly.checked,
+        }),
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        showToast(data.error || "启动失败");
+        btnStartImport.disabled = false;
+        btnStopImport.style.display = "none";
+        return;
+      }
+      clearInterval(importPollTimer);
+      importPollTimer = setInterval(pollImportStatus, 900);
+    });
+    btnStopImport.addEventListener("click", async () => {
+      await fetch(`${BACKEND_HTTP}/api/memories/import/cancel`, { method: "POST" });
+      showToast("正在中止，当前这段处理完就会停下");
+    });
+
+    // -------------------- 备份与一键回滚 --------------------
+    const REASON_LABELS = {
+      auto: "自动记忆前备份",
+      before_history_import: "历史导入前备份",
+      before_restore: "回滚前自动保护",
+      approve_draft: "通过草稿前备份",
+      approve_all: "批量通过前备份",
+      manual: "手动快照",
+    };
+
+    async function loadBackupsModal() {
+      modalBackups.classList.add("open");
+      pendingRestoreId = null;
+      backupListEl.innerHTML = `<div class="sub-hint">加载快照列表中...</div>`;
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/backups`);
+        const data = await resp.json();
+        const hist = data.history || [];
+        if (!hist.length) {
+          backupListEl.innerHTML = `<div class="empty-state" style="padding:18px;">还没有历史快照，可以点下方「立即存一份快照」，或在开启自动记忆/历史导入时自动生成。</div>`;
+          return;
+        }
+        const renderSnaps = () => {
+          backupListEl.innerHTML = hist.map((h) => {
+            const isConfirm = pendingRestoreId === h.id;
+            const rLabel = REASON_LABELS[h.reason] || h.reason || "自动备份";
+            return `
+              <div class="snap-row">
+                <div>
+                  <div style="font-weight:700;font-size:11.5px;">${escapeHtml(h.time)}</div>
+                  <div class="sub-hint">${escapeHtml(rLabel)}</div>
+                </div>
+                <button class="${isConfirm ? "btn-primary" : "btn-secondary"}" data-restore="${escapeHtml(h.id)}">
+                  ${isConfirm ? "再次点击确认回滚" : "回滚到此版"}
+                </button>
+              </div>
+            `;
+          }).join("");
+        };
+        renderSnaps();
+        backupListEl.onclick = async (e) => {
+          const b = e.target.closest("[data-restore]");
+          if (!b) return;
+          const bid = b.getAttribute("data-restore");
+          if (pendingRestoreId !== bid) {
+            pendingRestoreId = bid;
+            renderSnaps();
+            return;
+          }
+          pendingRestoreId = null;
+          const r = await fetch(`${BACKEND_HTTP}/api/memories/backups/restore`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ backup_id: bid }),
+          });
+          const res = await r.json();
+          if (res.ok) {
+            showToast(`已回滚到该快照（共 ${res.restored_memories} 条记忆）`);
+            modalBackups.classList.remove("open");
+            await loadMemories();
+          } else {
+            showToast(res.error || "回滚失败");
+          }
+        };
+      } catch (_e) {
+        backupListEl.innerHTML = `<div class="sub-hint">读取快照失败。</div>`;
+      }
+    }
+
+    btnBackupsEl.addEventListener("click", loadBackupsModal);
+    btnCloseBackups.addEventListener("click", () => modalBackups.classList.remove("open"));
+    btnDoneBackups.addEventListener("click", () => modalBackups.classList.remove("open"));
+    btnManualSnap.addEventListener("click", async () => {
+      const r = await fetch(`${BACKEND_HTTP}/api/memories/backups/snapshot`, { method: "POST" });
+      const d = await r.json();
+      if (d.ok) { showToast("已手动存好一份快照"); await loadBackupsModal(); }
+    });
+
+    btnPinEl.addEventListener("click", () => {
+      isPinned = !isPinned;
+      syncPinUi();
+      if (window.hajimiAPI && window.hajimiAPI.setMemoryPin) window.hajimiAPI.setMemoryPin(isPinned);
+    });
+    btnCloseEl.addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.closeMemoryWindow) window.hajimiAPI.closeMemoryWindow();
+    });
+
+    if (window.hajimiAPI) {
+      if (window.hajimiAPI.onSettingsUpdated) {
+        window.hajimiAPI.onSettingsUpdated((prefs) => {
+          if (prefs && prefs.font) window.applyHajimiFont(prefs.font);
+        });
+      }
+      if (window.hajimiAPI.onMemoryState) {
+        window.hajimiAPI.onMemoryState((st) => {
+          if (st && typeof st.pinned === "boolean") {
+            isPinned = st.pinned;
+            syncPinUi();
+          }
+          if (st && st.visible) loadMemories();
+        });
+      }
+      if (window.hajimiAPI.onMemoryRecorded) {
+        window.hajimiAPI.onMemoryRecorded(() => {
+          loadMemories();
+        });
+      }
+    }
+
+    loadMemories();
+  </script>
+</body>
+</html>

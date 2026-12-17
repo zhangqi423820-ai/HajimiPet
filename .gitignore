@@ -1,0 +1,32 @@
+# Python
+backend/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Node / Electron
+frontend/node_modules/
+
+# Runtime personal data & logs
+data/companion_memory.db
+data/companion_memory.db-*
+data/workspace_memory/
+data/workspaces/
+data/backups/
+data/tmp_tts/
+data/tmp_uploads/
+data/agents_md_profiles/
+data/agy_session.json
+data/user_prefs.json
+data/voice_settings.json
+data/memory_settings.json
+data/quick_prompts.json
+logs/
+
+# Proprietary Live2D SDK Core & third-party models (user downloads separately)
+assets/core/live2dcubismcore.min.js
+assets/voice_ref/*
+!assets/voice_ref/.gitkeep
+downloads/
+packs/skins/deepseek-free/
+packs/skins/imported-*/

@@ -1,0 +1,21 @@
+{
+  "route_mode": "local",
+  "cloud": {
+    "api_key": "",
+    "voice_id": "",
+    "base_url": "https://studio.mosi.cn/api/v1/audio/speech",
+    "model": "moss-tts-pro"
+  },
+  "voicestudio": {
+    "host": "127.0.0.1",
+    "port": 3900,
+    "voice_name": "default",
+    "auto_launch": true,
+    "auto_unload_enabled": true,
+    "idle_unload_sec": 300
+  },
+  "asr": {
+    "enabled": false,
+    "engine": "sherpa-onnx"
+  }
+}

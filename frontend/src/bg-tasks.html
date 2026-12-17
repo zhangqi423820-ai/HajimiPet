@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>后台工作提醒</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      user-select: none;
+      font-family: var(--hajimi-font, "Yozai", "Microsoft YaHei UI", "Segoe UI", sans-serif);
+    }
+
+    .bg-stack {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 6px;
+      align-items: flex-start;
+      pointer-events: none;
+    }
+    .bg-stack.align-right {
+      align-items: flex-end;
+    }
+
+    .bg-task-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 162px;
+      padding: 5px 10px 5px 8px;
+      border-radius: 16px;
+      border: 2px solid #3d2466;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 240, 255, 0.95) 60%, rgba(252, 236, 248, 0.95) 100%);
+      color: #3d2466;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(61, 36, 102, 0.16), 2px 2px 0 rgba(61, 36, 102, 0.14);
+      animation: bgPillBreathe 2.6s ease-in-out infinite;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .bg-task-pill:hover {
+      transform: translateY(-1px) scale(1.03);
+      background: linear-gradient(155deg, #ffffff 0%, #f3e8ff 60%, #fce7f3 100%);
+      box-shadow: 0 5px 14px rgba(124, 58, 237, 0.24), 2px 2px 0 rgba(61, 36, 102, 0.2);
+    }
+    .bg-task-pill:active {
+      transform: scale(0.97);
+    }
+
+    .bg-task-pill.is-external {
+      border-color: #2b4570;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, rgba(239, 246, 255, 0.95) 62%, rgba(240, 249, 255, 0.95) 100%);
+      color: #1e3a5f;
+    }
+    .bg-task-pill.is-waiting {
+      border-color: #9a3412;
+      background: linear-gradient(155deg, rgba(255, 253, 245, 0.98) 0%, rgba(254, 243, 199, 0.96) 100%);
+      color: #9a3412;
+      animation: bgPillWarnBreathe 1.6s ease-in-out infinite;
+    }
+    .bg-task-pill.is-overflow {
+      border-style: dashed;
+      background: rgba(255, 255, 255, 0.92);
+      color: #5b3496;
+      animation: none;
+    }
+
+    .bg-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #8b5cf6;
+      box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.55);
+      animation: bgDotPulse 1.8s ease-out infinite;
+    }
+    .bg-task-pill.is-external .bg-dot {
+      background: #3b82f6;
+      box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.55);
+    }
+    .bg-task-pill.is-waiting .bg-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6);
+    }
+
+    .bg-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 96px;
+    }
+    .bg-time {
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-weight: 800;
+      opacity: 0.78;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes bgPillBreathe {
+      0%, 100% {
+        box-shadow: 0 3px 10px rgba(124, 58, 237, 0.14), 2px 2px 0 rgba(61, 36, 102, 0.14);
+      }
+      50% {
+        box-shadow: 0 4px 14px rgba(139, 92, 246, 0.30), 2px 2px 0 rgba(61, 36, 102, 0.18);
+      }
+    }
+    @keyframes bgPillWarnBreathe {
+      0%, 100% {
+        box-shadow: 0 3px 10px rgba(245, 158, 11, 0.18), 2px 2px 0 rgba(154, 52, 18, 0.16);
+      }
+      50% {
+        box-shadow: 0 4px 14px rgba(245, 158, 11, 0.38), 2px 2px 0 rgba(154, 52, 18, 0.22);
+      }
+    }
+    @keyframes bgDotPulse {
+      0% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.52); }
+      70% { box-shadow: 0 0 0 6px rgba(139, 92, 246, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-stack" class="bg-stack"></div>
+  <script src="./font-loader.js"></script>
+  <script>
+    const stackEl = document.getElementById("bg-stack");
+    let currentTasks = [];
+    let syncedAt = Date.now();
+    let tickTimer = null;
+    let isInteractive = false;
+
+    function formatElapsed(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      if (s < 60) return s > 0 ? `${s}秒` : "0秒";
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return rem > 0 ? `${m}分${rem}秒` : `${m}分`;
+    }
+
+    function setInteractive(next) {
+      const flag = Boolean(next);
+      if (isInteractive === flag) return;
+      isInteractive = flag;
+      if (window.hajimiAPI && window.hajimiAPI.setBgTasksInteractive) {
+        window.hajimiAPI.setBgTasksInteractive(flag);
+      }
+    }
+
+    function updateTimes() {
+      const delta = Math.max(0, Math.floor((Date.now() - syncedAt) / 1000));
+      const nodes = stackEl.querySelectorAll(".bg-time[data-base-sec]");
+      nodes.forEach((el) => {
+        const base = Number(el.getAttribute("data-base-sec") || 0);
+        el.textContent = formatElapsed(base + delta);
+      });
+    }
+
+    function renderTasks(tasks, side) {
+      currentTasks = Array.isArray(tasks) ? tasks : [];
+      syncedAt = Date.now();
+      stackEl.classList.toggle("align-right", side === "left");
+      stackEl.innerHTML = "";
+
+      if (!currentTasks.length) {
+        if (tickTimer) {
+          clearInterval(tickTimer);
+          tickTimer = null;
+        }
+        setInteractive(false);
+        return;
+      }
+
+      const maxVisible = currentTasks.length > 4 ? 3 : currentTasks.length;
+      const shown = currentTasks.slice(0, maxVisible);
+      const overflowCount = currentTasks.length - shown.length;
+
+      for (const t of shown) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isExt = t.source !== "pet_topic";
+        const isWait = Boolean(t.waiting_user);
+        btn.className = `bg-task-pill${isExt ? " is-external" : ""}${isWait ? " is-waiting" : ""}`;
+        const label = t.short_label || t.title || "后台任务";
+        const hint = isExt
+          ? `AGY 后台任务：${t.title || label}（点击打开 AGY）`
+          : `桌宠后台话题：${t.title || label}（点击切回该话题）`;
+        btn.title = isWait ? `${hint} · 等待确认` : hint;
+
+        const dot = document.createElement("span");
+        dot.className = "bg-dot";
+        const lbl = document.createElement("span");
+        lbl.className = "bg-label";
+        lbl.textContent = label;
+        const tm = document.createElement("span");
+        tm.className = "bg-time";
+        const baseSec = Math.max(0, Math.floor(Number(t.elapsed_sec) || 0));
+        tm.setAttribute("data-base-sec", String(baseSec));
+        tm.textContent = isWait ? "待确认" : formatElapsed(baseSec);
+
+        btn.appendChild(dot);
+        btn.appendChild(lbl);
+        btn.appendChild(tm);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (window.hajimiAPI && window.hajimiAPI.activateBackgroundTask) {
+            window.hajimiAPI.activateBackgroundTask({
+              source: t.source || "agy_external",
+              conversationId: t.id || "",
+              title: t.title || label,
+            });
+          }
+        });
+        stackEl.appendChild(btn);
+      }
+
+      if (overflowCount > 0) {
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "bg-task-pill is-overflow";
+        moreBtn.title = `还有 ${overflowCount} 个后台任务正在运行（点击查看全部会话）`;
+        moreBtn.textContent = `+${overflowCount} 个后台任务`;
+        moreBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (window.hajimiAPI && window.hajimiAPI.toggleMonitorWindow) {
+            window.hajimiAPI.toggleMonitorWindow(true, "sessions");
+          }
+        });
+        stackEl.appendChild(moreBtn);
+      }
+
+      if (!tickTimer) {
+        tickTimer = setInterval(updateTimes, 1000);
+      }
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const over = Boolean(el && el.closest(".bg-task-pill"));
+      setInteractive(over);
+    });
+
+    window.addEventListener("mouseleave", () => {
+      setInteractive(false);
+    });
+
+    if (window.hajimiAPI && window.hajimiAPI.onBackgroundTasksUpdate) {
+      window.hajimiAPI.onBackgroundTasksUpdate((payload) => {
+        if (!payload) return;
+        renderTasks(payload.tasks || [], payload.side || "right");
+      });
+    }
+    if (window.hajimiAPI && window.hajimiAPI.onSettingsUpdated) {
+      window.hajimiAPI.onSettingsUpdated((prefs) => {
+        if (prefs && prefs.font && window.applyHajimiFont) {
+          window.applyHajimiFont(prefs.font);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

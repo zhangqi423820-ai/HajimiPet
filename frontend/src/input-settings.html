@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>全局设置中心</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 6px;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--hajimi-font-family, "Microsoft YaHei UI", "Segoe UI", sans-serif);
+      color: #2b1846;
+    }
+    .panel {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fffef9 0%, #fdf4ff 100%);
+      border: 2.2px solid #3d2466;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(45, 22, 82, 0.25), 4px 4px 0 rgba(61, 36, 102, 0.85);
+      overflow: hidden;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      background: linear-gradient(90deg, #f5f3ff, #fce7f3);
+      border-bottom: 2px solid #3d2466;
+      -webkit-app-region: drag;
+    }
+    .head-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #2b1846;
+    }
+    .head-sub {
+      font-size: 11px;
+      color: #6b21a8;
+      margin-top: 2px;
+    }
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+    .icon-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1.8px solid #3d2466;
+      background: #fffef9;
+      color: #3d2466;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.danger { background: #fff1f2; color: #9f1239; }
+    .icon-btn.danger:hover { background: #fecdd3; }
+
+    .body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .body::-webkit-scrollbar { width: 6px; }
+    .body::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.35); border-radius: 99px; }
+
+    .card {
+      background: #ffffff;
+      border: 1.8px solid #3d2466;
+      border-radius: 14px;
+      padding: 11px 12px;
+      box-shadow: 2px 2px 0 rgba(61, 36, 102, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #3d2466;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .guide-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #f5f3ff;
+      border: 1.4px dashed #a78bfa;
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #4c1d95;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .row-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #2b1846;
+    }
+    .row-desc {
+      font-size: 11px;
+      color: #6b5b84;
+    }
+
+    /* 四原则分段按钮 */
+    .seg-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .seg-chip {
+      flex: 1;
+      min-width: 90px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1.8px solid #3d2466;
+      background: #f8f7fc;
+      color: #4c1d95;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s ease;
+    }
+    .seg-chip:active { transform: scale(0.95); }
+    .seg-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      border: 1px solid rgba(61, 36, 102, 0.4);
+    }
+    .seg-chip.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.32);
+    }
+    .seg-chip.active .dot {
+      background: #bef264;
+      border-color: #3d2466;
+    }
+
+    /* 四原则开关 */
+    .switch-btn {
+      width: 52px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1.8px solid #3d2466;
+      background: #e2e8f0;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s ease, transform 0.12s ease;
+      padding: 0;
+    }
+    .switch-btn:active { transform: scale(0.94); }
+    .switch-btn::before {
+      content: "关";
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 10px;
+      font-weight: 800;
+      color: #475569;
+    }
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.6px solid #3d2466;
+      transition: left 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .switch-btn.on {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+    }
+    .switch-btn.on::before {
+      content: "开";
+      left: 7px;
+      right: auto;
+      color: #ffffff;
+    }
+    .switch-btn.on::after {
+      left: 27px;
+      background: #bef264;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .feat-toggle {
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1.6px solid #3d2466;
+      background: #f8f7fc;
+      color: #4c1d95;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .feat-toggle:active { transform: scale(0.95); }
+    .feat-toggle.on {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+    }
+    .feat-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px solid currentColor;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #4c1d95;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1.6px solid #c4b5fd;
+      background: #fffef9;
+      color: #2b1846;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: #7c3aed;
+      box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.16);
+    }
+    .field textarea {
+      resize: vertical;
+      min-height: 52px;
+    }
+    .action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: 1.8px solid #3d2466;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .btn-primary:active { transform: scale(0.95); }
+    .btn-soft {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1.6px solid #3d2466;
+      background: #f5f3ff;
+      color: #4c1d95;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-soft:active { transform: scale(0.95); }
+    .status-text {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #6b21a8;
+    }
+    .status-text.ok { color: #15803d; }
+    .status-text.err { color: #be123c; }
+    .hidden { display: none !important; }
+
+    /* P2-1 MOSS 语音网关与显存监控专用样式 */
+    .sub-box {
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: #faf8ff;
+      border: 1.5px solid #d8b4fe;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sub-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #4c1d95;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1.2px solid #3d2466;
+      background: #f5f3ff;
+      color: #4c1d95;
+    }
+    .pill.ok { background: #dcfce7; color: #166534; border-color: #166534; }
+    .pill.warn { background: #fef9c3; color: #854d0e; border-color: #854d0e; }
+    .pill.err { background: #ffe4e6; color: #9f1239; border-color: #9f1239; }
+    .pill.muted { background: #e2e8f0; color: #475569; border-color: #64748b; }
+    .key-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .key-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1.4px solid #c4b5fd;
+      background: #ffffff;
+      font-size: 11.5px;
+    }
+    .key-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .key-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .key-code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      color: #4c1d95;
+      font-weight: 700;
+    }
+    .mini-btn {
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1.4px solid #3d2466;
+      background: #f5f3ff;
+      color: #3d2466;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn:active { transform: scale(0.95); }
+    .mini-btn.danger { background: #fff1f2; color: #9f1239; }
+    .meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #4c1d95;
+    }
+    .meter-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e9d5ff;
+      border: 1.2px solid #3d2466;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed, #ec4899);
+      transition: width 0.25s ease;
+    }
+    .meter-fill.danger {
+      background: linear-gradient(90deg, #f97316, #e11d48);
+    }
+    .model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1.4px solid #c4b5fd;
+      background: #ffffff;
+    }
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.85);
+      border-bottom: 1.6px dashed rgba(124, 58, 237, 0.28);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      height: 30px;
+      border-radius: 999px;
+      border: 1.7px solid #3d2466;
+      background: #fffef9;
+      color: #3d2466;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.14s ease, color 0.14s ease;
+      box-shadow: 1.5px 1.8px 0 rgba(61, 36, 102, 0.35);
+    }
+    .tab-btn:hover { background: #f5ebff; }
+    .tab-btn:active { transform: scale(0.95); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.78);
+    }
+    .tab-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab-pane.hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="head">
+      <div>
+        <div class="head-title">全局设置中心</div>
+        <div class="head-sub">声音、输入、手账提醒与外观互动统一管理；个人密钥仅存本机</div>
+      </div>
+      <div class="head-actions">
+        <button id="btn-save" type="button" class="btn-primary">保存设置</button>
+        <button id="btn-close" type="button" class="icon-btn danger">关闭</button>
+      </div>
+    </div>
+
+    <div class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="voice">她的声音</button>
+      <button type="button" class="tab-btn" data-tab="input">我的输入</button>
+      <button type="button" class="tab-btn" data-tab="journal">手账与提醒</button>
+      <button type="button" class="tab-btn" data-tab="display">外观与互动</button>
+    </div>
+
+    <div class="body">
+      <div class="tab-pane" data-pane="voice">
+      <!-- 0. 拟真语音条与哈基米规则热同步（云端 MOSS 多 Key 无限轮换 + 路由切换实时改写规则） -->
+      <div class="card" id="card-voice-gateway">
+        <div class="card-title">
+          <span>拟真语音条与哈基米规则同步</span>
+          <span id="vg-summary-pill" class="pill ok">云端就绪</span>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">拟真语音条总开关</div>
+            <div class="row-desc">开启后哈基米会按下方路由模式自主发语音条；关闭会实时改写哈基米规则，切为纯文字回复。</div>
+          </div>
+          <button id="sw-vg-enabled" type="button" class="switch-btn on" aria-label="拟真语音条总开关"></button>
+        </div>
+
+        <!-- 路由模式 3 档开关（切换即实时同步 ） -->
+        <div class="seg-row">
+          <button type="button" class="seg-chip vg-route-mode active" data-mode="cloud">
+            <span class="dot"></span><span>云端 MOSS（0 显存）</span>
+          </button>
+          <button type="button" class="seg-chip vg-route-mode" data-mode="hybrid">
+            <span class="dot"></span><span>混合（日常云端+高演技本地）</span>
+          </button>
+          <button type="button" class="seg-chip vg-route-mode" data-mode="local">
+            <span class="dot"></span><span>纯本地 VoiceStudio</span>
+          </button>
+        </div>
+
+        <div class="sub-box" id="vg-rule-sync-box" style="gap:4px;">
+          <div class="sub-title">
+            <span>哈基米规则实时热同步状态</span>
+            <span id="vg-rule-sync-pill" class="pill ok">已同步</span>
+          </div>
+          <div id="vg-rule-sync-label" class="row-desc">当前生效：读取中...</div>
+          <div id="vg-rule-sync-path" class="row-desc" style="font-family:Consolas,monospace;font-size:10.5px;opacity:0.85;"></div>
+        </div>
+
+        <!-- 云端 MOSS 模型、音色 ID 与一键试听 -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>MOSS 云端模型与默认音色</span>
+            <span id="vg-latency-pill" class="pill">待测速</span>
+          </div>
+          <div class="field">
+            <label for="sel-vg-cloud-model">MOSS 语音模型</label>
+            <select id="sel-vg-cloud-model">
+              <option value="moss-tts-2.0-flash-preview">MOSS-TTS 2.0 Flash（超低延迟，推荐）</option>
+              <option value="moss-tts-1.5-flash">MOSS-TTS 1.5 Flash（高表现力）</option>
+              <option value="moss-tts-1.0-pro">MOSS-TTS 1.0 Pro（旗舰细腻）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inp-vg-voice-id">默认音色 ID（各 Key 未单独绑定专属音色时使用）</label>
+            <input id="inp-vg-voice-id" type="text" placeholder="例如：726dd131-0fff-4388-9b0d-60a9aea50d9e" />
+          </div>
+          <div class="action-bar">
+            <button id="btn-vg-test-speak" type="button" class="btn-primary">保存并试听语音</button>
+            <button id="btn-vg-stop-speak" type="button" class="btn-soft">停止试听</button>
+            <span id="vg-test-msg" class="status-text"></span>
+          </div>
+        </div>
+
+        <!-- 多 API Key 无限轮换池（支持单 Key 独立绑定音色 ID） -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>MOSS 多 API Key 无限轮换池（语音识别与语音条共用）</span>
+            <span id="vg-key-count-pill" class="pill">0 / 0 可用</span>
+          </div>
+          <div class="field">
+            <label for="inp-vg-new-keys">批量添加 Key（一行一个，或用英文逗号隔开，数量无上限）</label>
+            <textarea id="inp-vg-new-keys" placeholder="把你的 MOSS API Key 粘贴到这里，每行一个，仅保存在本机 data/voice_settings.json"></textarea>
+          </div>
+          <div class="action-bar">
+            <button id="btn-vg-add-keys" type="button" class="btn-primary">加入轮换池</button>
+            <button id="btn-vg-reset-keys" type="button" class="btn-soft">重置全部冷却状态</button>
+            <span id="vg-key-msg" class="status-text"></span>
+          </div>
+          <div id="vg-key-list" class="key-list"></div>
+        </div>
+
+        <!-- 播放习惯与音量 -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>语音条播放习惯与音量</span>
+            <span id="vg-vol-label" class="pill">音量 85%</span>
+          </div>
+          <div class="grid-2">
+            <button type="button" class="feat-toggle vg-pb-toggle" data-pb="auto_play_voice_note">
+              <span>收到语音条自动播放</span><span class="feat-tag">关</span>
+            </button>
+            <button type="button" class="feat-toggle vg-pb-toggle on" data-pb="task_done_chime">
+              <span>后台完成提示音</span><span class="feat-tag">开</span>
+            </button>
+          </div>
+          <div class="field">
+            <label for="inp-vg-volume">播放音量（0 ~ 100%）</label>
+            <input id="inp-vg-volume" type="range" min="0" max="100" step="5" value="85" />
+          </div>
+          <div class="row" style="padding-top:4px;">
+            <div class="row-info">
+              <div class="row-label">悬停快捷栏显示语音状态图标</div>
+              <div class="row-desc">开启后，鼠标悬停立绘时在快捷栏多出一个手绘语音图标，方便快速启停本地后台与释放显存。</div>
+            </div>
+            <button id="sw-voice-dock-icon" type="button" class="switch-btn" aria-label="悬停语音状态图标"></button>
+          </div>
+        </div>
+
+        <!-- 本地 VoiceStudio 后台静默启停 + 空闲自动卸载模型 + 缓存自动清理 -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>本地 VoiceStudio MCP 后台与显存自动回收</span>
+            <span id="vg-vs-pill" class="pill muted">未启动</span>
+          </div>
+          <div class="row-desc" id="vg-vs-desc">点击静默启动后无窗口常驻端口 3900，直接供 voicestudio MCP 调用；闲置超时会自动调内置卸载接口释放显存。</div>
+          <div class="action-bar">
+            <button id="btn-vg-vs-start" type="button" class="btn-primary">静默启动后台</button>
+            <button id="btn-vg-vs-unload" type="button" class="btn-soft">立即卸载模型</button>
+            <button id="btn-vg-vs-stop" type="button" class="btn-soft">关闭后台</button>
+            <button id="btn-vg-cache-clean" type="button" class="btn-soft">清理缓存</button>
+          </div>
+          <div id="vg-vs-msg" class="status-text"></div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">显存清理模式（开：自动闲置卸载 / 关：仅手动卸载）</div>
+              <div class="row-desc">开启自动模式会在闲置超时后自动卸载模型释放显存；关闭则切为手动模式，模型常驻显存直到你手动点「立即卸载模型」。</div>
+            </div>
+            <button id="sw-vg-vs-auto-unload" type="button" class="switch-btn on" aria-label="显存自动或手动清理模式"></button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inp-vg-vs-idle">闲置自动卸载时间（秒）</label>
+              <input id="inp-vg-vs-idle" type="number" min="30" max="7200" step="30" value="300" />
+            </div>
+            <div class="field">
+              <label for="inp-vg-cache-max">音频缓存保留条数上限</label>
+              <input id="inp-vg-cache-max" type="number" min="10" max="500" step="10" value="60" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 本机显存与内存监控 -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span id="vg-gpu-title">本机显存与内存监控</span>
+            <button id="btn-vg-refresh-hw" type="button" class="mini-btn">刷新监控</button>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter-head">
+              <span>显卡显存（VRAM）</span>
+              <span id="vg-vram-text">读取中...</span>
+            </div>
+            <div class="meter-bar"><div id="vg-vram-fill" class="meter-fill"></div></div>
+          </div>
+          <div class="meter-wrap">
+            <div class="meter-head">
+              <span>系统内存（RAM）</span>
+              <span id="vg-ram-text">读取中...</span>
+            </div>
+            <div class="meter-bar"><div id="vg-ram-fill" class="meter-fill"></div></div>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- TAB 2: 我的输入 -->
+      <div class="tab-pane hidden" data-pane="input">
+      <div class="card">
+        <div class="card-title">输入栏工具开关</div>
+        <div class="grid-2">
+          <button type="button" class="feat-toggle on" data-feat="softKeyboard">
+            <span>星光软键盘</span><span class="feat-tag">开</span>
+          </button>
+          <button type="button" class="feat-toggle on" data-feat="voice">
+            <span>语音输入</span><span class="feat-tag">开</span>
+          </button>
+          <button type="button" class="feat-toggle on" data-feat="screenshot">
+            <span>框选截图</span><span class="feat-tag">开</span>
+          </button>
+          <button type="button" class="feat-toggle on" data-feat="fileLink">
+            <span>本地文件链接</span><span class="feat-tag">开</span>
+          </button>
+          <button type="button" class="feat-toggle on" data-feat="fileDrop">
+            <span>文件拖拽上传</span><span class="feat-tag">开</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">截图输入选项</div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">截图时桌宠自动避让</div>
+            <div class="row-desc">开启后点击截图会自动隐藏桌宠与气泡；关闭则可以把桌宠一起截进画面里。</div>
+          </div>
+          <button id="sw-shot-hide" type="button" class="switch-btn on" aria-label="截图时桌宠自动避让"></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>语音转文字（听写）引擎</span>
+          <span id="stt-silence-pill" class="pill">停顿 1.2 秒切段</span>
+        </div>
+        <div class="seg-row">
+          <button type="button" class="seg-chip voice-eng active" data-engine="api">
+            <span class="dot"></span><span>云端 API（MOSS / 兼容端口）</span>
+          </button>
+          <button type="button" class="seg-chip voice-eng" data-engine="local">
+            <span class="dot"></span><span>本地离线模型</span>
+          </button>
+        </div>
+
+        <div id="voice-guide" class="guide-box">
+          MOSS 模思语音（moss-transcribe-diarize-pro）：国内直连稳定、识别准确，说完自动转为文字填入输入框。
+        </div>
+
+        <!-- 说话停顿切段间隔（已取消单段强制时长限制，长句不截断） -->
+        <div class="sub-box">
+          <div class="sub-title">
+            <span>说话停顿识别间隔（长句不限时长）</span>
+            <span id="stt-silence-val" class="pill ok">1.2 秒</span>
+          </div>
+          <div class="row-desc">你说话中间安静停顿超过这个时间，就会自动把刚说的一段转成文字填进输入框；只要一直在说，再长的长句都不会被中途强行截断。</div>
+          <div class="field">
+            <input id="inp-stt-silence-ms" type="range" min="600" max="4000" step="100" value="1200" />
+          </div>
+        </div>
+
+        <!-- 云端 API 配置区 -->
+        <div id="voice-api-box" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field">
+            <label for="sel-stt-preset">服务商预设（切换自动填充地址与模型）</label>
+            <select id="sel-stt-preset">
+              <option value="moss">MOSS 模思语音（moss-transcribe-diarize-pro，推荐）</option>
+              <option value="siliconflow">硅基流动 SiliconFlow（国内直连）</option>
+              <option value="groq">Groq Whisper（海外极速 / 含免费档）</option>
+              <option value="openai">OpenAI 官方语音接口</option>
+              <option value="custom">自定义 OpenAI 兼容端口（OneAPI / 本地网关）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="inp-stt-url">接口地址（Base URL）</label>
+            <input id="inp-stt-url" type="text" placeholder="https://api.mosi.cn/v1/audio/transcriptions" />
+          </div>
+          <div class="field">
+            <label for="inp-stt-key">API Key（仅存本机，可留空用于无鉴权本地网关）</label>
+            <input id="inp-stt-key" type="password" placeholder="sk-..." />
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="inp-stt-model">模型名称</label>
+              <input id="inp-stt-model" type="text" placeholder="moss-transcribe-diarize-pro" />
+            </div>
+            <div class="field">
+              <label for="inp-stt-lang">识别语言</label>
+              <select id="inp-stt-lang">
+                <option value="zh">中文（zh）</option>
+                <option value="auto">自动识别（auto）</option>
+                <option value="en">英文（en）</option>
+                <option value="ja">日文（ja）</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="inp-stt-headers">可选自定义请求头（JSON 格式，供高级兼容端口使用）</label>
+            <textarea id="inp-stt-headers" placeholder='例如：{"X-Custom-Auth": "token"}'></textarea>
+          </div>
+        </div>
+
+        <!-- 本地离线模型配置区 -->
+        <div id="voice-local-box" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field">
+            <label for="inp-local-dir">本地模型目录（留空默认扫描 data/models/asr/）</label>
+            <input id="inp-local-dir" type="text" placeholder="包含 model.int8.onnx 与 tokens.txt 的文件夹路径" />
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button id="btn-test-stt" type="button" class="btn-soft">测试当前语音通道</button>
+          <span id="stt-test-msg" class="status-text"></span>
+        </div>
+      </div>
+
+      <!-- 星光软键盘拼音设置 -->
+      <div class="card">
+        <div class="card-title">星光软键盘中文输入法</div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">开启云端拼音联想增强</div>
+            <div class="row-desc">打字时先用本机词库 0 延迟出候选词，同时后台异步请求国内直连云端补全整句长词，断网或超时无缝无感。</div>
+          </div>
+          <button id="sw-cloud-pinyin" type="button" class="switch-btn" aria-label="云端拼音联想"></button>
+        </div>
+
+        <div id="pinyin-cloud-box" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="field">
+            <label for="sel-pinyin-preset">云端拼音源</label>
+            <select id="sel-pinyin-preset">
+              <option value="google_cn">国内直连云拼音（免密钥，整句准确，推荐）</option>
+              <option value="custom">自定义云拼音 JSON 接口</option>
+            </select>
+          </div>
+          <div id="pinyin-custom-url-wrap" class="field hidden">
+            <label for="inp-pinyin-url">自定义接口地址（用 {q} 表示拼音占位）</label>
+            <input id="inp-pinyin-url" type="text" placeholder="https://example.com/pinyin?q={q}" />
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- TAB 3: 手账与提醒 -->
+      <div class="tab-pane hidden" data-pane="journal">
+        <div class="card">
+          <div class="card-title">
+            <span>她的手账总控与防打扰</span>
+            <span id="j-summary-pill" class="pill ok">运行中</span>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">启用「她的手账」体系</div>
+              <div class="row-desc">总开关。关闭后暂停全部待办追踪、悄悄写日记与自我成长记录，已保存的内容不会丢失。</div>
+            </div>
+            <button id="sw-j-enabled" type="button" class="switch-btn on" aria-label="启用手账体系"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">一键勿扰模式</div>
+              <div class="row-desc">开启后静默收起所有手账主动提醒与头顶轻气泡，不打断你的工作或看视频。</div>
+            </div>
+            <button id="sw-j-dnd" type="button" class="switch-btn" aria-label="手账勿扰模式"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">勿扰时保留立绘旁安静小徽章</div>
+              <div class="row-desc">只静静亮一个小数字角标，绝不弹气泡、不出声，方便你忙完一眼看到点进去处理。</div>
+            </div>
+            <button id="sw-j-badge-dnd" type="button" class="switch-btn on" aria-label="勿扰时保留小徽章"></button>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title">
+              <span>陪伴提醒节律（一键预设）</span>
+              <span id="j-unread-pill" class="pill muted">暂无未处理</span>
+            </div>
+            <div class="seg-row">
+              <button type="button" class="seg-chip j-preset-btn" data-jpreset="quiet"><span class="dot"></span><span>佛系低频</span></button>
+              <button type="button" class="seg-chip j-preset-btn active" data-jpreset="normal"><span class="dot"></span><span>日常均衡</span></button>
+              <button type="button" class="seg-chip j-preset-btn" data-jpreset="active"><span class="dot"></span><span>黏人高频</span></button>
+            </div>
+            <div id="j-status-line" class="row-desc">最近状态：正在读取...</div>
+          </div>
+          <div class="action-bar">
+            <button id="btn-j-open-window" type="button" class="btn-primary">打开她的手账</button>
+            <button id="btn-j-refresh" type="button" class="btn-soft">刷新状态</button>
+            <span id="j-msg" class="status-text"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">手账分项开关与审批规则</div>
+          <div class="guide-box">
+            说明：开启“需主人审核”后，她想到的待办或自我成长依然会写入她的工作区记忆，但会明确标为「主人未审核通过，暂未生效」——这样她记得自己有过这个念头，也清楚在主人点头前不能执行。
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">她的待办与小约定</div>
+              <div class="row-desc">从聊天里自动记下答应你的小事和约定时间。</div>
+            </div>
+            <button id="sw-j-todo-on" type="button" class="switch-btn on" aria-label="开启待办"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">新待办需主人审核后再执行</div>
+              <div class="row-desc">开启后新待办先标记为未审核，通过后才会按时主动提醒你。</div>
+            </div>
+            <button id="sw-j-todo-approve" type="button" class="switch-btn on" aria-label="待办需审核"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">悄悄写日记</div>
+              <div class="row-desc">聊到一定轮数后，用她自己的口吻记下今天的小心情。</div>
+            </div>
+            <button id="sw-j-diary-on" type="button" class="switch-btn on" aria-label="开启日记"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">自我成长与性格微调</div>
+              <div class="row-desc">长期相处后总结新的默契和称呼习惯，支持在手账中审批生效。</div>
+            </div>
+            <button id="sw-j-growth-on" type="button" class="switch-btn on" aria-label="开启自我成长"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: 外观与互动 -->
+      <div class="tab-pane hidden" data-pane="display">
+        <div class="card">
+          <div class="card-title">桌面显示与系统提醒</div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">始终置顶显示</div>
+              <div class="row-desc">让桌宠保持在普通窗口上方，随时能看到她。</div>
+            </div>
+            <button id="sw-disp-top" type="button" class="switch-btn on" aria-label="始终置顶显示"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">AGY 后台任务提醒</div>
+              <div class="row-desc">当后台长任务完成或需要你确认时，在桌宠旁弹出状态徽章与提示。</div>
+            </div>
+            <button id="sw-disp-notify" type="button" class="switch-btn on" aria-label="AGY后台任务提醒"></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>人物缩放与神态</span>
+            <span id="disp-scale-pill" class="pill">100%</span>
+          </div>
+          <div class="field">
+            <label for="inp-disp-scale">人物大小（50% ~ 150%）</label>
+            <input id="inp-disp-scale" type="range" min="50" max="150" step="5" value="100" />
+          </div>
+          <div class="seg-row">
+            <button type="button" class="seg-chip disp-scale-preset" data-scale="0.7"><span class="dot"></span><span>小 70%</span></button>
+            <button type="button" class="seg-chip disp-scale-preset active" data-scale="1"><span class="dot"></span><span>标准 100%</span></button>
+            <button type="button" class="seg-chip disp-scale-preset" data-scale="1.35"><span class="dot"></span><span>大 135%</span></button>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title"><span>视线与虚拟面捕</span></div>
+            <div class="seg-row">
+              <button type="button" class="seg-chip disp-gaze" data-gaze="smart"><span class="dot"></span><span>灵动</span></button>
+              <button type="button" class="seg-chip disp-gaze" data-gaze="follow"><span class="dot"></span><span>跟随鼠标</span></button>
+              <button type="button" class="seg-chip disp-gaze" data-gaze="free"><span class="dot"></span><span>自由待机</span></button>
+            </div>
+          </div>
+          <div class="sub-box">
+            <div class="sub-title"><span>待机小表情频率</span></div>
+            <div class="seg-row">
+              <button type="button" class="seg-chip disp-idle-expr" data-idle="off"><span class="dot"></span><span>关闭</span></button>
+              <button type="button" class="seg-chip disp-idle-expr" data-idle="calm"><span class="dot"></span><span>安静</span></button>
+              <button type="button" class="seg-chip disp-idle-expr" data-idle="lively"><span class="dot"></span><span>活泼</span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">互动手感（摸一摸与连戳）</div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">摸一摸 / 戳一戳通知 AI</div>
+              <div class="row-desc">开启后互动会告诉她（连戳自动合并防刷屏）；关闭则只做本地 0 Token 即时动态反应。</div>
+            </div>
+            <button id="sw-disp-touch-ai" type="button" class="switch-btn on" aria-label="摸一摸通知AI"></button>
+          </div>
+          <div class="row">
+            <div class="row-info">
+              <div class="row-label">连戳合并间隔：<strong id="disp-combo-val" style="color:#6d28d9;">1.0s</strong></div>
+              <div class="row-desc">两次点击间隔小于这个时间就算同一波连戳，可点击右侧按钮按你的节奏点 4 下自动校准。</div>
+            </div>
+            <button id="btn-disp-combo-test" type="button" class="btn-soft">测手速</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">其他专页快捷直达</div>
+          <div class="action-bar">
+            <button id="btn-jump-studio" type="button" class="btn-soft">角色与皮肤管理</button>
+            <button id="btn-jump-memory" type="button" class="btn-soft">独立记忆本</button>
+            <button id="btn-jump-monitor" type="button" class="btn-soft">监控与运行日志</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="save-toast" class="status-text" style="text-align:center;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+
+    const DEFAULT_HUB = {
+      features: {
+        softKeyboard: true,
+        voice: true,
+        screenshot: true,
+        fileLink: true,
+        fileDrop: true,
+      },
+      screenshot: { autoHidePet: true },
+      voice: {
+        engine: "api",
+        preset: "moss",
+        baseUrl: "https://api.mosi.cn/v1/audio/transcriptions",
+        apiKey: "",
+        model: "moss-transcribe-diarize-pro",
+        language: "auto",
+        customHeaders: "",
+        localModelDir: "",
+        silenceCutMs: 1200,
+      },
+      softKeyboard: {
+        cloudPinyin: false,
+        cloudPreset: "google_cn",
+        cloudUrl: "",
+      },
+    };
+
+    const PRESET_MAP = {
+      moss: {
+        baseUrl: "https://api.mosi.cn/v1/audio/transcriptions",
+        model: "moss-transcribe-diarize-pro",
+        guide: "MOSS 模思语音（moss-transcribe-diarize-pro，推荐）：国内直连稳定、中文识别准确，填入 MOSS API Key 即可使用。",
+      },
+      siliconflow: {
+        baseUrl: "https://api.siliconflow.cn/v1/audio/transcriptions",
+        model: "FunAudioLLM/SenseVoiceSmall",
+        guide: "硅基流动（国内直连）：速度快、中文标点准。前往 cloud.siliconflow.cn 创建 API Key 填入即可。",
+      },
+      groq: {
+        baseUrl: "https://api.groq.com/openai/v1/audio/transcriptions",
+        model: "whisper-large-v3-turbo",
+        guide: "Groq Whisper（海外极速，提供免费档）：需可访问外网，前往 console.groq.com 获取 API Key。",
+      },
+      openai: {
+        baseUrl: "https://api.openai.com/v1/audio/transcriptions",
+        model: "gpt-4o-mini-transcribe",
+        guide: "OpenAI 官方接口：兼容 gpt-4o-mini-transcribe 与 whisper-1。",
+      },
+      custom: {
+        baseUrl: "",
+        model: "whisper-1",
+        guide: "自定义兼容端口：可填 OneAPI、NewAPI、本地 Whisper 网关或任意 OpenAI /v1/audio/transcriptions 格式地址。",
+      },
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_HUB));
+    let appPrefs = {
+      scale: 1.0,
+      alwaysOnTop: true,
+      gazeMode: "smart",
+      idleExprMode: "calm",
+      touchNotifyAI: true,
+      touchComboGapMs: 1000,
+      showVoiceDockIcon: false,
+      agyTaskNotify: true,
+    };
+    let localGuideText = "本地离线模式（sherpa-onnx + SenseVoice-Small INT8）：不依赖 PyTorch，断网可用、隐私不外传。点击下方测试按钮查看本机环境状态。";
+
+    // Tab 切换管理
+    let activeTab = "voice";
+    function switchTab(tabName) {
+      const valid = ["voice", "input", "journal", "display"];
+      const next = valid.includes(tabName) ? tabName : "voice";
+      activeTab = next;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === next);
+      });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("hidden", p.dataset.pane !== next);
+      });
+      if (next === "journal") loadJournalSettings();
+      if (next === "voice") loadVoiceGatewayStatus();
+    }
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    if (window.hajimiAPI && window.hajimiAPI.onInputSettingsTab) {
+      window.hajimiAPI.onInputSettingsTab((tab) => switchTab(tab));
+    }
+
+    const swShotHide = document.getElementById("sw-shot-hide");
+    const swCloudPinyin = document.getElementById("sw-cloud-pinyin");
+    const inpSttSilenceMs = document.getElementById("inp-stt-silence-ms");
+    const sttSilenceVal = document.getElementById("stt-silence-val");
+    const sttSilencePill = document.getElementById("stt-silence-pill");
+    const voiceGuide = document.getElementById("voice-guide");
+    const voiceApiBox = document.getElementById("voice-api-box");
+    const voiceLocalBox = document.getElementById("voice-local-box");
+    const selSttPreset = document.getElementById("sel-stt-preset");
+    const inpSttUrl = document.getElementById("inp-stt-url");
+    const inpSttKey = document.getElementById("inp-stt-key");
+    const inpSttModel = document.getElementById("inp-stt-model");
+    const inpSttLang = document.getElementById("inp-stt-lang");
+    const inpSttHeaders = document.getElementById("inp-stt-headers");
+    const inpLocalDir = document.getElementById("inp-local-dir");
+    const pinyinCloudBox = document.getElementById("pinyin-cloud-box");
+    const selPinyinPreset = document.getElementById("sel-pinyin-preset");
+    const pinyinCustomUrlWrap = document.getElementById("pinyin-custom-url-wrap");
+    const inpPinyinUrl = document.getElementById("inp-pinyin-url");
+    const sttTestMsg = document.getElementById("stt-test-msg");
+    const saveToast = document.getElementById("save-toast");
+
+    function clampSilenceMs(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return 1200;
+      return Math.max(600, Math.min(4000, Math.round(n / 100) * 100));
+    }
+
+    function mergeHub(raw) {
+      const src = raw && typeof raw === "object" ? raw : {};
+      const voice = { ...DEFAULT_HUB.voice, ...(src.voice || {}) };
+      delete voice.autoSend;
+      voice.silenceCutMs = clampSilenceMs(voice.silenceCutMs);
+      const sk = { ...DEFAULT_HUB.softKeyboard, ...(src.softKeyboard || {}) };
+      if (!sk.cloudPreset || sk.cloudPreset === "google_input_tools") {
+        sk.cloudPreset = "google_cn";
+      }
+      return {
+        features: { ...DEFAULT_HUB.features, ...(src.features || {}) },
+        screenshot: { ...DEFAULT_HUB.screenshot, ...(src.screenshot || {}) },
+        voice,
+        softKeyboard: sk,
+      };
+    }
+
+    function renderSilenceLabel(ms) {
+      const sec = (clampSilenceMs(ms) / 1000).toFixed(1);
+      if (sttSilenceVal) sttSilenceVal.textContent = `${sec} 秒`;
+      if (sttSilencePill) sttSilencePill.textContent = `停顿 ${sec} 秒切段`;
+    }
+
+    function renderAll() {
+      document.querySelectorAll(".feat-toggle[data-feat]").forEach((btn) => {
+        const key = btn.dataset.feat;
+        const on = state.features[key] !== false;
+        btn.classList.toggle("on", on);
+        const tag = btn.querySelector(".feat-tag");
+        if (tag) tag.textContent = on ? "开" : "关";
+      });
+
+      swShotHide.classList.toggle("on", state.screenshot.autoHidePet !== false);
+      swCloudPinyin.classList.toggle("on", Boolean(state.softKeyboard.cloudPinyin));
+
+      const sMs = clampSilenceMs(state.voice.silenceCutMs);
+      if (inpSttSilenceMs) inpSttSilenceMs.value = String(sMs);
+      renderSilenceLabel(sMs);
+
+      if (state.voice.engine !== "local") {
+        state.voice.engine = "api";
+      }
+      document.querySelectorAll(".voice-eng").forEach((b) => {
+        b.classList.toggle("active", b.dataset.engine === state.voice.engine);
+      });
+
+      voiceApiBox.classList.toggle("hidden", state.voice.engine !== "api");
+      voiceLocalBox.classList.toggle("hidden", state.voice.engine !== "local");
+
+      if (state.voice.engine === "api") {
+        const p = PRESET_MAP[state.voice.preset] || PRESET_MAP.moss;
+        voiceGuide.textContent = p.guide;
+      } else {
+        voiceGuide.textContent = localGuideText;
+      }
+
+      selSttPreset.value = state.voice.preset || "moss";
+      inpSttUrl.value = state.voice.baseUrl || "";
+      inpSttKey.value = state.voice.apiKey || "";
+      inpSttModel.value = state.voice.model || "";
+      inpSttLang.value = state.voice.language || "zh";
+      inpSttHeaders.value = state.voice.customHeaders || "";
+      inpLocalDir.value = state.voice.localModelDir || "";
+
+      pinyinCloudBox.classList.toggle("hidden", !state.softKeyboard.cloudPinyin);
+      selPinyinPreset.value = state.softKeyboard.cloudPreset || "google_cn";
+      pinyinCustomUrlWrap.classList.toggle("hidden", state.softKeyboard.cloudPreset !== "custom");
+      inpPinyinUrl.value = state.softKeyboard.cloudUrl || "";
+    }
+
+    function collectInputs() {
+      state.voice.preset = selSttPreset.value;
+      state.voice.baseUrl = inpSttUrl.value.trim();
+      state.voice.apiKey = inpSttKey.value.trim();
+      state.voice.model = inpSttModel.value.trim();
+      state.voice.language = inpSttLang.value;
+      state.voice.customHeaders = inpSttHeaders.value.trim();
+      state.voice.localModelDir = inpLocalDir.value.trim();
+      state.voice.silenceCutMs = clampSilenceMs(inpSttSilenceMs ? inpSttSilenceMs.value : 1200);
+      state.softKeyboard.cloudPreset = selPinyinPreset.value;
+      state.softKeyboard.cloudUrl = inpPinyinUrl.value.trim();
+    }
+
+    function persistNow(showTip = true) {
+      collectInputs();
+      if (window.hajimiAPI && window.hajimiAPI.setInputHubPrefs) {
+        window.hajimiAPI.setInputHubPrefs(state);
+      }
+      if (showTip) {
+        saveToast.textContent = "设置已保存并实时生效";
+        saveToast.className = "status-text ok";
+        setTimeout(() => { saveToast.textContent = ""; }, 2200);
+      }
+    }
+
+    document.querySelectorAll(".feat-toggle[data-feat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.feat;
+        if (!key) return;
+        state.features[key] = !(state.features[key] !== false);
+        renderAll();
+        persistNow(false);
+      });
+    });
+
+    swShotHide.addEventListener("click", () => {
+      state.screenshot.autoHidePet = !(state.screenshot.autoHidePet !== false);
+      renderAll();
+      persistNow(false);
+    });
+
+    if (inpSttSilenceMs) {
+      inpSttSilenceMs.addEventListener("input", () => {
+        renderSilenceLabel(inpSttSilenceMs.value);
+      });
+      inpSttSilenceMs.addEventListener("change", () => {
+        state.voice.silenceCutMs = clampSilenceMs(inpSttSilenceMs.value);
+        renderSilenceLabel(state.voice.silenceCutMs);
+        persistNow(false);
+      });
+    }
+
+    swCloudPinyin.addEventListener("click", () => {
+      state.softKeyboard.cloudPinyin = !state.softKeyboard.cloudPinyin;
+      renderAll();
+      persistNow(false);
+    });
+
+    document.querySelectorAll(".voice-eng").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.voice.engine = btn.dataset.engine || "agy";
+        renderAll();
+        persistNow(false);
+        if (state.voice.engine === "local") refreshLocalStatus();
+      });
+    });
+
+    selSttPreset.addEventListener("change", () => {
+      const pid = selSttPreset.value;
+      state.voice.preset = pid;
+      const preset = PRESET_MAP[pid];
+      if (preset && pid !== "custom") {
+        state.voice.baseUrl = preset.baseUrl;
+        state.voice.model = preset.model;
+      }
+      renderAll();
+    });
+
+    selPinyinPreset.addEventListener("change", () => {
+      state.softKeyboard.cloudPreset = selPinyinPreset.value;
+      renderAll();
+    });
+
+    async function refreshLocalStatus() {
+      try {
+        collectInputs();
+        const resp = await fetch(
+          `${BACKEND_HTTP}/api/input/stt/status?local_model_dir=${encodeURIComponent(state.voice.localModelDir || "")}`
+        );
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && data.local_stt && data.local_stt.guide) {
+          localGuideText = data.local_stt.guide;
+          if (state.voice.engine === "local") voiceGuide.textContent = localGuideText;
+        }
+      } catch (err) {
+        console.error("查询本地语音状态失败:", err);
+      }
+    }
+
+    document.getElementById("btn-test-stt").addEventListener("click", async () => {
+      collectInputs();
+      sttTestMsg.textContent = "正在测试连接...";
+      sttTestMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/input/stt/test`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            engine: state.voice.engine,
+            config: {
+              base_url: state.voice.baseUrl,
+              api_key: state.voice.apiKey,
+              model: state.voice.model,
+              language: state.voice.language,
+              custom_headers: state.voice.customHeaders,
+              local_model_dir: state.voice.localModelDir,
+            },
+          }),
+        });
+        const data = await resp.json();
+        sttTestMsg.textContent = data.message || (data.ok ? "测试通过" : "测试失败");
+        sttTestMsg.className = `status-text ${data.ok ? "ok" : "err"}`;
+      } catch (err) {
+        console.error("语音测试失败:", err);
+        sttTestMsg.textContent = `请求后端失败：${err.message || err}`;
+        sttTestMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-save").addEventListener("click", async () => {
+      persistNow(false);
+      await saveVoiceGatewaySettings(true);
+    });
+    document.getElementById("btn-close").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.closeInputSettingsWindow) {
+        window.hajimiAPI.closeInputSettingsWindow();
+      }
+    });
+
+    // =========================================================================
+    // P2-1 极简语音网关：MOSS 多 Key 无限轮换 + 路由开关实时热同步哈基米规则 + 显存监控
+    // =========================================================================
+    let vgState = null;
+
+    const vgSummaryPill = document.getElementById("vg-summary-pill");
+    const vgLatencyPill = document.getElementById("vg-latency-pill");
+    const vgKeyCountPill = document.getElementById("vg-key-count-pill");
+    const vgRuleSyncPill = document.getElementById("vg-rule-sync-pill");
+    const vgRuleSyncLabel = document.getElementById("vg-rule-sync-label");
+    const vgRuleSyncPath = document.getElementById("vg-rule-sync-path");
+    const swVgEnabled = document.getElementById("sw-vg-enabled");
+    const selVgCloudModel = document.getElementById("sel-vg-cloud-model");
+    const inpVgVoiceId = document.getElementById("inp-vg-voice-id");
+    const inpVgNewKeys = document.getElementById("inp-vg-new-keys");
+    const inpVgVolume = document.getElementById("inp-vg-volume");
+    const vgVolLabel = document.getElementById("vg-vol-label");
+    const vgKeyList = document.getElementById("vg-key-list");
+    const vgKeyMsg = document.getElementById("vg-key-msg");
+    const vgTestMsg = document.getElementById("vg-test-msg");
+    const vgGpuTitle = document.getElementById("vg-gpu-title");
+    const vgVramText = document.getElementById("vg-vram-text");
+    const vgVramFill = document.getElementById("vg-vram-fill");
+    const vgRamText = document.getElementById("vg-ram-text");
+    const vgRamFill = document.getElementById("vg-ram-fill");
+    const vgVsPill = document.getElementById("vg-vs-pill");
+    const vgVsDesc = document.getElementById("vg-vs-desc");
+    const vgVsMsg = document.getElementById("vg-vs-msg");
+    const swVgVsAutoUnload = document.getElementById("sw-vg-vs-auto-unload");
+    const inpVgVsIdle = document.getElementById("inp-vg-vs-idle");
+    const inpVgCacheMax = document.getElementById("inp-vg-cache-max");
+
+    function escapeHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderVoiceGateway() {
+      if (!vgState || !vgState.ok) return;
+      const pb = vgState.playback || {};
+      const cloud = vgState.cloud || {};
+      const hw = vgState.hardware || {};
+      const rs = vgState.rule_sync || {};
+      const routeMode = vgState.route_mode || "cloud";
+      const voiceEnabled = pb.enabled !== false;
+
+      swVgEnabled.classList.toggle("on", voiceEnabled);
+
+      document.querySelectorAll(".vg-route-mode").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === routeMode);
+      });
+
+      if (cloud.model) selVgCloudModel.value = cloud.model;
+      if (document.activeElement !== inpVgVoiceId) {
+        inpVgVoiceId.value = cloud.default_voice_id || "";
+      }
+
+      const volPct = Math.round(Number(pb.volume ?? 0.85) * 100);
+      inpVgVolume.value = volPct;
+      vgVolLabel.textContent = `音量 ${volPct}%`;
+
+      document.querySelectorAll(".vg-pb-toggle").forEach((btn) => {
+        const k = btn.dataset.pb;
+        const on = Boolean(pb[k]);
+        btn.classList.toggle("on", on);
+        const tag = btn.querySelector(".feat-tag");
+        if (tag) tag.textContent = on ? "开" : "关";
+      });
+
+      // 规则热同步状态
+      if (rs.synced) {
+        vgRuleSyncPill.textContent = "已实时同步";
+        vgRuleSyncPill.className = "pill ok";
+        vgRuleSyncLabel.textContent = `当前生效：${rs.mode_label || routeMode}`;
+      } else {
+        vgRuleSyncPill.textContent = "同步失败";
+        vgRuleSyncPill.className = "pill err";
+        vgRuleSyncLabel.textContent = `同步异常：${rs.error || "请检查哈基米规则文件路径"}`;
+      }
+      if (rs.path) vgRuleSyncPath.textContent = rs.path;
+
+      const activeKeys = Number(vgState.active_key_count || 0);
+      const totalKeys = Number(vgState.total_key_count || 0);
+      vgKeyCountPill.textContent = `${activeKeys} / ${totalKeys} 可用`;
+      vgKeyCountPill.className = `pill ${activeKeys > 0 ? "ok" : "warn"}`;
+
+      if (!voiceEnabled) {
+        vgSummaryPill.textContent = "已关闭（纯文字）";
+        vgSummaryPill.className = "pill muted";
+      } else if (routeMode === "local") {
+        vgSummaryPill.textContent = "本地 VoiceStudio";
+        vgSummaryPill.className = "pill ok";
+      } else if (routeMode === "hybrid") {
+        vgSummaryPill.textContent = activeKeys > 0 ? `混合模式（${activeKeys} Key）` : "混合模式（缺 Key）";
+        vgSummaryPill.className = activeKeys > 0 ? "pill ok" : "pill warn";
+      } else if (activeKeys > 0) {
+        vgSummaryPill.textContent = `云端就绪（${activeKeys} Key）`;
+        vgSummaryPill.className = "pill ok";
+      } else {
+        vgSummaryPill.textContent = "请添加 MOSS Key";
+        vgSummaryPill.className = "pill warn";
+      }
+
+      if (vgState.last_latency_ms > 0) {
+        vgLatencyPill.textContent = `${vgState.last_engine_used || "moss"} · ${vgState.last_latency_ms}ms`;
+      } else {
+        vgLatencyPill.textContent = "待测速";
+      }
+
+      // 渲染 Key 列表（支持单 Key 绑定各自账号的专属音色 ID）
+      const keys = Array.isArray(vgState.api_keys) ? vgState.api_keys : [];
+      if (keys.length === 0) {
+        vgKeyList.innerHTML = `<div class="row-desc" style="padding:4px 2px;">轮换池暂无 Key。粘贴你的 MOSS API Key 并点击“加入轮换池”即可生效。</div>`;
+      } else {
+        vgKeyList.innerHTML = keys.map((item) => {
+          let pillCls = "ok";
+          let pillText = "正常";
+          if (!item.enabled) {
+            pillCls = "muted";
+            pillText = "已停用";
+          } else if (item.status === "cooldown") {
+            pillCls = "warn";
+            pillText = `冷却 ${item.cooldown_left_sec || 0}s`;
+          } else if (item.status === "disabled" || item.status === "invalid") {
+            pillCls = "err";
+            pillText = "Key 异常";
+          }
+          const errLine = item.last_error ? `<div class="row-desc">最近状态：${escapeHtml(item.last_error)}</div>` : "";
+          return `
+            <div class="key-item" style="flex-direction:column;align-items:stretch;gap:6px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div class="key-meta">
+                  <div class="key-line">
+                    <strong>${escapeHtml(item.label || "MOSS Key")}</strong>
+                    <span class="key-code">${escapeHtml(item.masked_key || "***")}</span>
+                    <span class="pill ${pillCls}">${pillText}</span>
+                    <span class="row-desc">成功 ${item.use_count || 0} 次</span>
+                  </div>
+                  ${errLine}
+                </div>
+                <div style="display:flex;gap:4px;flex-shrink:0;">
+                  <button type="button" class="mini-btn vg-key-toggle" data-id="${escapeHtml(item.id)}" data-enabled="${item.enabled ? "1" : "0"}">${item.enabled ? "停用" : "启用"}</button>
+                  <button type="button" class="mini-btn danger vg-key-del" data-id="${escapeHtml(item.id)}">删除</button>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input type="text" class="vg-key-vid-inp" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.voice_id || "")}" placeholder="该账号专属音色 ID（留空则用上方默认音色 ID）" style="flex:1;padding:4px 7px;border-radius:7px;border:1.3px solid #c4b5fd;font-size:11px;background:#fffef9;color:#2b1846;" />
+                <button type="button" class="mini-btn vg-key-save-vid" data-id="${escapeHtml(item.id)}">存音色</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 渲染硬件显存/内存条
+      if (hw.has_gpu) {
+        vgGpuTitle.textContent = `显卡：${hw.gpu_name || "NVIDIA GPU"}`;
+        const vPct = Math.min(100, Math.max(0, Number(hw.vram_percent || 0)));
+        vgVramText.textContent = `已用 ${hw.vram_used_mb} / ${hw.vram_total_mb} MB（剩余 ${hw.vram_free_mb} MB）`;
+        vgVramFill.style.width = `${vPct}%`;
+        vgVramFill.classList.toggle("danger", vPct >= 82);
+      } else {
+        vgGpuTitle.textContent = "本机硬件监控（未检测到 NVIDIA 独显）";
+        vgVramText.textContent = "无独显";
+        vgVramFill.style.width = "0%";
+      }
+      const rPct = Math.min(100, Math.max(0, Number(hw.ram_percent || 0)));
+      vgRamText.textContent = `已用 ${hw.ram_used_mb || 0} / ${hw.ram_total_mb || 0} MB（${rPct}%）`;
+      vgRamFill.style.width = `${rPct}%`;
+      vgRamFill.classList.toggle("danger", rPct >= 85);
+
+      // 渲染本地 VoiceStudio 后台与看门狗状态
+      const vs = vgState.voicestudio || {};
+      swVgVsAutoUnload.classList.toggle("on", vs.auto_unload_enabled !== false);
+      if (document.activeElement !== inpVgVsIdle) {
+        inpVgVsIdle.value = vs.idle_unload_sec ?? 300;
+      }
+      if (document.activeElement !== inpVgCacheMax) {
+        inpVgCacheMax.value = vs.cache_max_files ?? 60;
+      }
+      if (vs.running) {
+        const lc = Number(vs.loaded_count || 0);
+        vgVsPill.textContent = lc > 0 ? `运行中 · ${lc} 模型驻留` : "运行中 · 0 显存待命";
+        vgVsPill.className = `pill ${lc > 0 ? "warn" : "ok"}`;
+        vgVsDesc.textContent = lc > 0
+          ? `MCP 在线（${vs.mcp_url || "127.0.0.1:3900/mcp/"}），当前模型已闲置 ${vs.idle_sec || 0} 秒，满 ${vs.idle_unload_sec || 300} 秒将自动卸载。`
+          : `MCP 在线（${vs.mcp_url || "127.0.0.1:3900/mcp/"}），当前未加载模型（0 显存占用），哈基米需要时会自动拉起推理。`;
+      } else {
+        vgVsPill.textContent = "未启动";
+        vgVsPill.className = "pill muted";
+        vgVsDesc.textContent = "点击「静默启动后台」后无窗口常驻端口 3900，直接供 voicestudio MCP 调用；闲置超时会自动调内置接口卸载模型。";
+      }
+    }
+
+    async function loadVoiceGatewayStatus() {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/status`);
+        if (!resp.ok) return;
+        vgState = await resp.json();
+        renderVoiceGateway();
+      } catch (err) {
+        console.error("[voice] 加载语音网关状态失败:", err);
+      }
+    }
+
+    async function saveVoiceGatewaySettings(showTip = false) {
+      if (!vgState) return;
+      const patch = {
+        route_mode: vgState.route_mode || "cloud",
+        cloud: {
+          model: selVgCloudModel.value,
+          default_voice_id: inpVgVoiceId.value.trim(),
+        },
+        voicestudio: {
+          auto_unload_enabled: (vgState.voicestudio || {}).auto_unload_enabled !== false,
+          idle_unload_sec: Number(inpVgVsIdle.value || 300),
+          cache_max_files: Number(inpVgCacheMax.value || 60),
+        },
+        playback: {
+          ...(vgState.playback || {}),
+          volume: Number(inpVgVolume.value || 85) / 100,
+        },
+      };
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (resp.ok) {
+          vgState = await resp.json();
+          renderVoiceGateway();
+          if (window.hajimiAPI && window.hajimiAPI.notifyVoiceSettingsChanged) {
+            window.hajimiAPI.notifyVoiceSettingsChanged();
+          }
+          if (showTip) {
+            saveToast.textContent = "语音设置已保存，哈基米规则已实时同步";
+            saveToast.className = "status-text ok";
+            setTimeout(() => { saveToast.textContent = ""; }, 2200);
+          }
+        }
+      } catch (err) {
+        console.error("[voice] 保存语音设置失败:", err);
+        if (showTip) {
+          saveToast.textContent = `保存语音设置失败：${err.message || err}`;
+          saveToast.className = "status-text err";
+        }
+      }
+    }
+
+    swVgEnabled.addEventListener("click", () => {
+      if (!vgState) return;
+      vgState.playback.enabled = !(vgState.playback.enabled !== false);
+      renderVoiceGateway();
+      saveVoiceGatewaySettings(true);
+    });
+
+    document.querySelectorAll(".vg-route-mode").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!vgState) return;
+        const m = btn.dataset.mode;
+        if (m === "cloud" || m === "hybrid" || m === "local") {
+          vgState.route_mode = m;
+          renderVoiceGateway();
+          saveVoiceGatewaySettings(true);
+        }
+      });
+    });
+
+    document.querySelectorAll(".vg-pb-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!vgState) return;
+        const k = btn.dataset.pb;
+        vgState.playback[k] = !vgState.playback[k];
+        renderVoiceGateway();
+        saveVoiceGatewaySettings(false);
+      });
+    });
+
+    inpVgVolume.addEventListener("input", () => {
+      vgVolLabel.textContent = `音量 ${inpVgVolume.value}%`;
+    });
+    inpVgVolume.addEventListener("change", () => saveVoiceGatewaySettings(false));
+
+    document.getElementById("btn-vg-add-keys").addEventListener("click", async () => {
+      const raw = inpVgNewKeys.value.trim();
+      if (!raw) {
+        vgKeyMsg.textContent = "请先粘贴至少一个 API Key";
+        vgKeyMsg.className = "status-text err";
+        return;
+      }
+      const list = raw.split(/[\r\n,]+/).map((x) => x.trim()).filter(Boolean);
+      vgKeyMsg.textContent = "正在加入轮换池...";
+      vgKeyMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/keys/add`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ keys: list, label_prefix: "MOSS Key" }),
+        });
+        const data = await resp.json();
+        inpVgNewKeys.value = "";
+        vgKeyMsg.textContent = data.added > 0 ? `已加入 ${data.added} 个 Key（跳过重复 ${data.skipped || 0} 个）` : "没有新增 Key（可能已存在）";
+        vgKeyMsg.className = `status-text ${data.added > 0 ? "ok" : ""}`;
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgKeyMsg.textContent = `加入失败：${err.message || err}`;
+        vgKeyMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-reset-keys").addEventListener("click", async () => {
+      try {
+        await fetch(`${BACKEND_HTTP}/api/voice/keys/reset`, { method: "POST" });
+        vgKeyMsg.textContent = "已重置全部 Key 健康状态";
+        vgKeyMsg.className = "status-text ok";
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgKeyMsg.textContent = `重置失败：${err.message || err}`;
+        vgKeyMsg.className = "status-text err";
+      }
+    });
+
+    vgKeyList.addEventListener("click", async (e) => {
+      const saveVidBtn = e.target.closest(".vg-key-save-vid");
+      if (saveVidBtn) {
+        const id = saveVidBtn.dataset.id;
+        const inp = vgKeyList.querySelector(`.vg-key-vid-inp[data-id="${CSS.escape(id)}"]`);
+        const vid = inp ? inp.value.trim() : "";
+        await fetch(`${BACKEND_HTTP}/api/voice/keys/update`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, voice_id: vid }),
+        });
+        vgKeyMsg.textContent = vid ? "已绑定该 Key 专属音色 ID" : "已清空专属音色（改用默认音色 ID）";
+        vgKeyMsg.className = "status-text ok";
+        await loadVoiceGatewayStatus();
+        return;
+      }
+      const toggleBtn = e.target.closest(".vg-key-toggle");
+      if (toggleBtn) {
+        const id = toggleBtn.dataset.id;
+        const nextEnabled = toggleBtn.dataset.enabled !== "1";
+        await fetch(`${BACKEND_HTTP}/api/voice/keys/toggle`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, enabled: nextEnabled }),
+        });
+        await loadVoiceGatewayStatus();
+        return;
+      }
+      const delBtn = e.target.closest(".vg-key-del");
+      if (delBtn) {
+        await fetch(`${BACKEND_HTTP}/api/voice/keys/delete`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: delBtn.dataset.id }),
+        });
+        await loadVoiceGatewayStatus();
+      }
+    });
+
+    document.getElementById("btn-vg-refresh-hw").addEventListener("click", loadVoiceGatewayStatus);
+
+    swVgVsAutoUnload.addEventListener("click", () => {
+      if (!vgState) return;
+      vgState.voicestudio = vgState.voicestudio || {};
+      vgState.voicestudio.auto_unload_enabled = !(vgState.voicestudio.auto_unload_enabled !== false);
+      renderVoiceGateway();
+      saveVoiceGatewaySettings(false);
+    });
+
+    document.getElementById("btn-vg-vs-start").addEventListener("click", async () => {
+      vgVsMsg.textContent = "正在静默拉起 VoiceStudio 后台（无窗口）...";
+      vgVsMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/voicestudio/start`, { method: "POST" });
+        const data = await resp.json();
+        vgVsMsg.textContent = data.ok ? (data.message || "后台已就绪") : (data.error || "启动失败");
+        vgVsMsg.className = `status-text ${data.ok ? "ok" : "err"}`;
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgVsMsg.textContent = `启动失败：${err.message || err}`;
+        vgVsMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-vs-unload").addEventListener("click", async () => {
+      vgVsMsg.textContent = "正在调用 VoiceStudio 内置卸载接口释放显存...";
+      vgVsMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/voicestudio/unload`, { method: "POST" });
+        const data = await resp.json();
+        vgVsMsg.textContent = data.ok ? (data.message || "已卸载模型") : (data.error || "卸载失败");
+        vgVsMsg.className = `status-text ${data.ok ? "ok" : "err"}`;
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgVsMsg.textContent = `卸载失败：${err.message || err}`;
+        vgVsMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-vs-stop").addEventListener("click", async () => {
+      vgVsMsg.textContent = "正在卸载模型并关闭后台...";
+      vgVsMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/voicestudio/stop`, { method: "POST" });
+        const data = await resp.json();
+        vgVsMsg.textContent = data.ok ? (data.message || "已关闭") : (data.error || "关闭失败");
+        vgVsMsg.className = `status-text ${data.ok ? "ok" : "err"}`;
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgVsMsg.textContent = `关闭失败：${err.message || err}`;
+        vgVsMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-cache-clean").addEventListener("click", async () => {
+      vgVsMsg.textContent = "正在清理过期语音缓存...";
+      vgVsMsg.className = "status-text";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/cache/cleanup`, { method: "POST" });
+        const data = await resp.json();
+        vgVsMsg.textContent = data.ok ? `已清理 ${data.removed_files || 0} 个旧音频，释放 ${data.freed_mb || 0} MB` : "清理失败";
+        vgVsMsg.className = `status-text ${data.ok ? "ok" : "err"}`;
+      } catch (err) {
+        vgVsMsg.textContent = `清理失败：${err.message || err}`;
+        vgVsMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-test-speak").addEventListener("click", async () => {
+      await saveVoiceGatewaySettings(false);
+      vgTestMsg.textContent = "正在通过 MOSS 云端合成试听...";
+      vgTestMsg.className = "status-text";
+      const sampleText = "哼，我在呢，这下听得清清楚楚了吧？";
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/voice/synthesize`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: sampleText,
+            voice_id: inpVgVoiceId.value.trim(),
+            force_full: true,
+          }),
+        });
+        const data = await resp.json();
+        if (!data || !data.ok || !data.url) {
+          vgTestMsg.textContent = `合成失败：${(data && data.error) || "未知错误"}`;
+          vgTestMsg.className = "status-text err";
+          await loadVoiceGatewayStatus();
+          return;
+        }
+        if (window.hajimiAPI && window.hajimiAPI.playVoiceUrl) {
+          window.hajimiAPI.playVoiceUrl({
+            url: data.url,
+            id: "preview_test",
+            volume: Number(inpVgVolume.value || 85) / 100,
+          });
+          vgTestMsg.textContent = `试听成功（${data.engine || "moss"} · ${data.latency_ms || 0}ms）`;
+          vgTestMsg.className = "status-text ok";
+        } else {
+          const a = new Audio(data.url);
+          a.volume = Number(inpVgVolume.value || 85) / 100;
+          a.play().catch(() => {});
+          vgTestMsg.textContent = `合成成功（${data.latency_ms || 0}ms）`;
+          vgTestMsg.className = "status-text ok";
+        }
+        await loadVoiceGatewayStatus();
+      } catch (err) {
+        vgTestMsg.textContent = `试听请求异常：${err.message || err}`;
+        vgTestMsg.className = "status-text err";
+      }
+    });
+
+    document.getElementById("btn-vg-stop-speak").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.stopSpeaking) {
+        window.hajimiAPI.stopSpeaking();
+      }
+      vgTestMsg.textContent = "已停止试听";
+      vgTestMsg.className = "status-text";
+    });
+
+    // =========================================================================
+    // Tab 3: 手账与提醒总控（与 journal.html 及后端 /api/memories/settings 实时同步）
+    // =========================================================================
+    let journalSettings = null;
+    const jSummaryPill = document.getElementById("j-summary-pill");
+    const jUnreadPill = document.getElementById("j-unread-pill");
+    const jStatusLine = document.getElementById("j-status-line");
+    const jMsg = document.getElementById("j-msg");
+    const swJEnabled = document.getElementById("sw-j-enabled");
+    const swJDnd = document.getElementById("sw-j-dnd");
+    const swJBadgeDnd = document.getElementById("sw-j-badge-dnd");
+    const swJTodoOn = document.getElementById("sw-j-todo-on");
+    const swJTodoApprove = document.getElementById("sw-j-todo-approve");
+    const swJDiaryOn = document.getElementById("sw-j-diary-on");
+    const swJGrowthOn = document.getElementById("sw-j-growth-on");
+
+    function renderJournalSettings(unread, lastStatus) {
+      if (!journalSettings) return;
+      const enabled = journalSettings.journal_enabled !== false;
+      const dnd = Boolean(journalSettings.proactive_dnd);
+      swJEnabled.classList.toggle("on", enabled);
+      swJDnd.classList.toggle("on", dnd);
+      swJBadgeDnd.classList.toggle("on", journalSettings.journal_badge_in_dnd !== false);
+      swJTodoOn.classList.toggle("on", journalSettings.todo_enabled !== false);
+      swJTodoApprove.classList.toggle("on", journalSettings.todo_require_approval !== false);
+      swJDiaryOn.classList.toggle("on", journalSettings.diary_enabled !== false);
+      swJGrowthOn.classList.toggle("on", journalSettings.growth_enabled !== false);
+
+      if (!enabled) {
+        jSummaryPill.textContent = "已暂停";
+        jSummaryPill.className = "pill muted";
+      } else if (dnd) {
+        jSummaryPill.textContent = "勿扰模式";
+        jSummaryPill.className = "pill warn";
+      } else {
+        jSummaryPill.textContent = "运行中";
+        jSummaryPill.className = "pill ok";
+      }
+
+      const preset = journalSettings.journal_freq_preset || "normal";
+      document.querySelectorAll(".j-preset-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.jpreset === preset);
+      });
+
+      if (unread) {
+        const tot = Number(unread.total || 0);
+        if (tot > 0) {
+          const parts = [];
+          if (unread.pending_todos > 0) parts.push(`${unread.pending_todos} 条待审待办`);
+          if (unread.pending_growth > 0) parts.push(`${unread.pending_growth} 条待审成长`);
+          if (unread.unread_diaries > 0) parts.push(`${unread.unread_diaries} 篇未读日记`);
+          jUnreadPill.textContent = parts.join(" · ") || `${tot} 条未处理`;
+          jUnreadPill.className = "pill warn";
+        } else {
+          jUnreadPill.textContent = "全部已读";
+          jUnreadPill.className = "pill ok";
+        }
+      }
+
+      if (lastStatus && lastStatus.message) {
+        jStatusLine.textContent = `最近记录：${lastStatus.message}`;
+      } else if (lastStatus && lastStatus.ok === true) {
+        jStatusLine.textContent = "最近状态：手账后台运行正常";
+      } else {
+        jStatusLine.textContent = "最近状态：等待下一次对话触发自动记录";
+      }
+    }
+
+    async function loadJournalSettings() {
+      try {
+        const [rSet, rJour] = await Promise.all([
+          fetch(`${BACKEND_HTTP}/api/memories/settings`),
+          fetch(`${BACKEND_HTTP}/api/journal`),
+        ]);
+        if (rSet.ok) {
+          const d = await rSet.json();
+          journalSettings = d.settings || d;
+        }
+        let unread = null;
+        let lastStatus = null;
+        if (rJour.ok) {
+          const jd = await rJour.json();
+          unread = jd.unread_summary || null;
+          lastStatus = jd.last_status || null;
+        }
+        renderJournalSettings(unread, lastStatus);
+      } catch (err) {
+        console.error("[settings] 加载手账配置失败:", err);
+        jStatusLine.textContent = "读取手账状态失败（请确认后端在线）";
+      }
+    }
+
+    async function patchJournalSettings(patch, tipText) {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/memories/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (resp.ok) {
+          const d = await resp.json();
+          journalSettings = d.settings || { ...(journalSettings || {}), ...patch };
+          renderJournalSettings();
+          if (tipText) {
+            jMsg.textContent = tipText;
+            jMsg.className = "status-text ok";
+            setTimeout(() => { jMsg.textContent = ""; }, 2000);
+          }
+        }
+      } catch (err) {
+        jMsg.textContent = `保存失败：${err.message || err}`;
+        jMsg.className = "status-text err";
+      }
+    }
+
+    swJEnabled.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.journal_enabled !== false);
+      patchJournalSettings({ journal_enabled: next }, next ? "已启用手账体系" : "已暂停手账体系");
+    });
+    swJDnd.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !Boolean(journalSettings.proactive_dnd);
+      patchJournalSettings({ proactive_dnd: next }, next ? "已开启手账勿扰" : "已关闭手账勿扰");
+    });
+    swJBadgeDnd.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.journal_badge_in_dnd !== false);
+      patchJournalSettings({ journal_badge_in_dnd: next }, next ? "勿扰时保留安静小徽章" : "勿扰时连小徽章也隐藏");
+    });
+    swJTodoOn.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.todo_enabled !== false);
+      patchJournalSettings({ todo_enabled: next }, next ? "已开启待办追踪" : "已关闭待办追踪");
+    });
+    swJTodoApprove.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.todo_require_approval !== false);
+      patchJournalSettings({ todo_require_approval: next }, next ? "新待办将等待主人审核" : "新待办将自动生效");
+    });
+    swJDiaryOn.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.diary_enabled !== false);
+      patchJournalSettings({ diary_enabled: next }, next ? "已开启悄悄写日记" : "已关闭悄悄写日记");
+    });
+    swJGrowthOn.addEventListener("click", () => {
+      if (!journalSettings) return;
+      const next = !(journalSettings.growth_enabled !== false);
+      patchJournalSettings({ growth_enabled: next }, next ? "已开启自我成长记录" : "已关闭自我成长记录");
+    });
+    document.querySelectorAll(".j-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = btn.dataset.jpreset;
+        if (!preset) return;
+        patchJournalSettings({ journal_freq_preset: preset }, "已切换陪伴节律");
+      });
+    });
+    document.getElementById("btn-j-open-window").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.toggleJournalWindow) {
+        window.hajimiAPI.toggleJournalWindow(true);
+      }
+    });
+    document.getElementById("btn-j-refresh").addEventListener("click", loadJournalSettings);
+    if (window.hajimiAPI && window.hajimiAPI.onJournalAlert) {
+      window.hajimiAPI.onJournalAlert(() => {
+        if (activeTab === "journal") loadJournalSettings();
+      });
+    }
+
+    // =========================================================================
+    // Tab 4: 外观与互动（与主进程 user_prefs 双向实时同步）
+    // =========================================================================
+    const swVoiceDockIcon = document.getElementById("sw-voice-dock-icon");
+    const swDispTop = document.getElementById("sw-disp-top");
+    const swDispNotify = document.getElementById("sw-disp-notify");
+    const inpDispScale = document.getElementById("inp-disp-scale");
+    const dispScalePill = document.getElementById("disp-scale-pill");
+    const swDispTouchAi = document.getElementById("sw-disp-touch-ai");
+    const dispComboVal = document.getElementById("disp-combo-val");
+    const btnDispComboTest = document.getElementById("btn-disp-combo-test");
+
+    function renderDisplayPrefs() {
+      if (swVoiceDockIcon) swVoiceDockIcon.classList.toggle("on", Boolean(appPrefs.showVoiceDockIcon));
+      if (swDispTop) swDispTop.classList.toggle("on", appPrefs.alwaysOnTop !== false);
+      if (swDispNotify) swDispNotify.classList.toggle("on", appPrefs.agyTaskNotify !== false);
+
+      const pct = Math.round((appPrefs.scale || 1) * 100);
+      if (inpDispScale) inpDispScale.value = String(pct);
+      if (dispScalePill) dispScalePill.textContent = `${pct}%`;
+      document.querySelectorAll(".disp-scale-preset").forEach((b) => {
+        b.classList.toggle("active", Math.abs(Number(b.dataset.scale) - (appPrefs.scale || 1)) < 0.03);
+      });
+
+      const gaze = ["smart", "follow", "free"].includes(appPrefs.gazeMode) ? appPrefs.gazeMode : "smart";
+      document.querySelectorAll(".disp-gaze").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gaze === gaze);
+      });
+
+      const idle = ["off", "calm", "lively"].includes(appPrefs.idleExprMode) ? appPrefs.idleExprMode : "calm";
+      document.querySelectorAll(".disp-idle-expr").forEach((b) => {
+        b.classList.toggle("active", b.dataset.idle === idle);
+      });
+
+      if (swDispTouchAi) swDispTouchAi.classList.toggle("on", appPrefs.touchNotifyAI !== false);
+      if (dispComboVal) {
+        const gapMs = typeof appPrefs.touchComboGapMs === "number" ? appPrefs.touchComboGapMs : 1000;
+        dispComboVal.textContent = `${(gapMs / 1000).toFixed(2).replace(/0$/, "")}s`;
+      }
+    }
+
+    if (swVoiceDockIcon) {
+      swVoiceDockIcon.addEventListener("click", () => {
+        const next = !Boolean(appPrefs.showVoiceDockIcon);
+        appPrefs.showVoiceDockIcon = next;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setVoiceDockIcon) window.hajimiAPI.setVoiceDockIcon(next);
+      });
+    }
+    if (swDispTop) {
+      swDispTop.addEventListener("click", () => {
+        const next = !(appPrefs.alwaysOnTop !== false);
+        appPrefs.alwaysOnTop = next;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setAlwaysOnTop) window.hajimiAPI.setAlwaysOnTop(next);
+      });
+    }
+    if (swDispNotify) {
+      swDispNotify.addEventListener("click", async () => {
+        const next = !(appPrefs.agyTaskNotify !== false);
+        appPrefs.agyTaskNotify = next;
+        renderDisplayPrefs();
+        try {
+          const r = await fetch(`${BACKEND_HTTP}/api/sessions/config`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agy_task_notify: next }),
+          });
+          if (!r.ok) throw new Error("save failed");
+        } catch (_) {
+          appPrefs.agyTaskNotify = !next;
+          renderDisplayPrefs();
+        }
+      });
+    }
+    if (inpDispScale) {
+      inpDispScale.addEventListener("input", () => {
+        const v = Number(inpDispScale.value) / 100;
+        if (dispScalePill) dispScalePill.textContent = `${inpDispScale.value}%`;
+        if (window.hajimiAPI && window.hajimiAPI.previewScale) window.hajimiAPI.previewScale(v);
+      });
+      inpDispScale.addEventListener("change", () => {
+        const v = Number(inpDispScale.value) / 100;
+        appPrefs.scale = v;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setScale) window.hajimiAPI.setScale(v);
+      });
+    }
+    document.querySelectorAll(".disp-scale-preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        const v = Number(b.dataset.scale);
+        appPrefs.scale = v;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setScale) window.hajimiAPI.setScale(v);
+      });
+    });
+    document.querySelectorAll(".disp-gaze").forEach((b) => {
+      b.addEventListener("click", () => {
+        const mode = b.dataset.gaze;
+        if (!mode) return;
+        appPrefs.gazeMode = mode;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setGazeMode) window.hajimiAPI.setGazeMode(mode);
+      });
+    });
+    document.querySelectorAll(".disp-idle-expr").forEach((b) => {
+      b.addEventListener("click", () => {
+        const mode = b.dataset.idle;
+        if (!mode) return;
+        appPrefs.idleExprMode = mode;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setIdleExprMode) window.hajimiAPI.setIdleExprMode(mode);
+      });
+    });
+    if (swDispTouchAi) {
+      swDispTouchAi.addEventListener("click", () => {
+        const next = !(appPrefs.touchNotifyAI !== false);
+        appPrefs.touchNotifyAI = next;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setTouchNotifyAI) window.hajimiAPI.setTouchNotifyAI(next);
+      });
+    }
+    if (btnDispComboTest) {
+      let taps = [];
+      let resetTimer = null;
+      const resetTest = () => {
+        taps = [];
+        btnDispComboTest.textContent = "测手速";
+      };
+      btnDispComboTest.addEventListener("click", () => {
+        const now = performance.now();
+        if (resetTimer) clearTimeout(resetTimer);
+        if (taps.length > 0 && now - taps[taps.length - 1] > 3000) taps = [];
+        taps.push(now);
+        if (taps.length < 4) {
+          btnDispComboTest.textContent = `再点 ${4 - taps.length} 下`;
+          resetTimer = setTimeout(resetTest, 3200);
+          return;
+        }
+        let sumGap = 0;
+        for (let i = 1; i < taps.length; i++) sumGap += taps[i] - taps[i - 1];
+        const avgGap = sumGap / (taps.length - 1);
+        const calibrated = Math.max(550, Math.min(1800, Math.round((avgGap * 1.65) / 50) * 50));
+        appPrefs.touchComboGapMs = calibrated;
+        renderDisplayPrefs();
+        if (window.hajimiAPI && window.hajimiAPI.setTouchComboGapMs) window.hajimiAPI.setTouchComboGapMs(calibrated);
+        btnDispComboTest.textContent = `已定 ${(calibrated / 1000).toFixed(2).replace(/0$/, "")}s`;
+        taps = [];
+        resetTimer = setTimeout(resetTest, 1800);
+      });
+    }
+    document.getElementById("btn-jump-studio").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.toggleStudioWindow) window.hajimiAPI.toggleStudioWindow(true);
+    });
+    document.getElementById("btn-jump-memory").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.toggleMemoryWindow) window.hajimiAPI.toggleMemoryWindow(true);
+    });
+    document.getElementById("btn-jump-monitor").addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.toggleMonitorWindow) window.hajimiAPI.toggleMonitorWindow(true, "logs");
+    });
+
+    loadVoiceGatewayStatus();
+    loadJournalSettings();
+
+    function onPrefsSync(prefs) {
+      if (!prefs) return;
+      if (prefs.font && window.applyHajimiFont) window.applyHajimiFont(prefs.font);
+      state = mergeHub(prefs.inputHub);
+      appPrefs = {
+        ...appPrefs,
+        scale: typeof prefs.scale === "number" ? prefs.scale : appPrefs.scale,
+        alwaysOnTop: prefs.alwaysOnTop !== undefined ? prefs.alwaysOnTop : appPrefs.alwaysOnTop,
+        gazeMode: prefs.gazeMode || appPrefs.gazeMode,
+        idleExprMode: prefs.idleExprMode || appPrefs.idleExprMode,
+        touchNotifyAI: prefs.touchNotifyAI !== undefined ? prefs.touchNotifyAI : appPrefs.touchNotifyAI,
+        touchComboGapMs: typeof prefs.touchComboGapMs === "number" ? prefs.touchComboGapMs : appPrefs.touchComboGapMs,
+        showVoiceDockIcon: prefs.showVoiceDockIcon !== undefined ? prefs.showVoiceDockIcon : appPrefs.showVoiceDockIcon,
+        agyTaskNotify: prefs.agyTaskNotify !== undefined ? prefs.agyTaskNotify : appPrefs.agyTaskNotify,
+      };
+      renderAll();
+      renderDisplayPrefs();
+    }
+
+    if (window.hajimiAPI && window.hajimiAPI.onSettingsUpdated) {
+      window.hajimiAPI.onSettingsUpdated(onPrefsSync);
+    }
+    if (window.hajimiAPI && window.hajimiAPI.getInitialState) {
+      window.hajimiAPI.getInitialState().then(onPrefsSync).catch((err) => {
+        console.error("加载输入设置失败:", err);
+      });
+    }
+  </script>
+</body>
+</html>

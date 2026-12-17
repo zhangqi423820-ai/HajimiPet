@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>哈基米对话气泡</title>
+  <style>
+    :root {
+      --pet-font: "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--pet-font);
+    }
+    .stage {
+      width: 100%;
+      height: 100%;
+      padding: 12px 12px 18px 12px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    /* 贴顶边缘自动切到人物左侧：气泡紧贴右边缘，短句也零漂移 */
+    .stage.dock-left {
+      padding: 12px 20px 12px 10px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    /* 贴顶边缘自动切到人物右侧：气泡紧贴左边缘，短句也零漂移 */
+    .stage.dock-right {
+      padding: 12px 10px 12px 20px;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    /* 二次元手绘漫画对话气泡：明亮奶油粉紫底 + 深紫手绘粗描边 + 硬边漫画偏移阴影 */
+    .bubble-shell {
+      position: relative;
+      max-width: 100%;
+      min-width: 120px;
+      padding: 11px 16px;
+      background: linear-gradient(155deg, #ffffff 0%, #faf4ff 62%, #fdf2f8 100%);
+      color: #231040;
+      border: 2.5px solid #3d2466;
+      border-radius: 22px 26px 20px 24px / 24px 20px 25px 21px;
+      box-shadow: 3.5px 4.5px 0 rgba(61, 36, 102, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.96);
+      animation: comicPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .bubble-shell.fade-out {
+      opacity: 0;
+      transform: translateY(5px) scale(0.95);
+    }
+    @keyframes comicPop {
+      from { opacity: 0; transform: translateY(8px) scale(0.88); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    /* 左上角手绘水晶小星装饰 */
+    .comic-star-tl {
+      position: absolute;
+      top: -11px;
+      left: 10px;
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+    }
+    .comic-star-tr {
+      position: absolute;
+      top: -7px;
+      right: 12px;
+      width: 13px;
+      height: 13px;
+      pointer-events: none;
+    }
+    .bubble-body {
+      font-size: 14px;
+      font-weight: var(--pet-text-weight, 400);
+      line-height: 1.56;
+      letter-spacing: 0.2px;
+      color: var(--pet-text-color, rgb(55, 32, 90));
+      -webkit-text-stroke: var(--pet-text-stroke, 0.25px currentColor);
+      text-shadow: var(--pet-text-shadow, none);
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      word-break: break-word;
+      white-space: normal;
+      max-height: 158px;
+      overflow-y: auto;
+      padding-right: 3px;
+    }
+    .bubble-body::-webkit-scrollbar { width: 4px; }
+    .bubble-body::-webkit-scrollbar-track { background: transparent; }
+    .bubble-body::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.38); border-radius: 999px; }
+    .md-line {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .md-gap {
+      height: 5px;
+    }
+    .md-list {
+      margin: 3px 0;
+      padding-left: 15px;
+    }
+    .md-list li {
+      margin: 1.5px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .md-bold {
+      font-weight: 800;
+      color: #1c0838;
+    }
+    .md-inline-code {
+      display: inline;
+      padding: 0 4px;
+      margin: 0 1px;
+      border-radius: 5px;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 0.87em;
+      font-weight: 600;
+      background: rgba(124, 58, 237, 0.09);
+      color: #4c1d95;
+      border: 1px solid rgba(124, 58, 237, 0.2);
+      word-break: break-all;
+    }
+    .inline-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 0.5px 6px 0.5px 4.5px;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: 1.2px solid rgba(79, 70, 229, 0.34);
+      background: #eef2ff;
+      color: #3730a3;
+      font-family: inherit;
+      font-size: 0.9em;
+      font-weight: 700;
+      line-height: 1.35;
+      vertical-align: -1.5px;
+      max-width: 100%;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .inline-file-chip:hover {
+      background: #e0e7ff;
+      border-color: #4f46e5;
+    }
+    .inline-file-chip.is-image {
+      background: #f3e8ff;
+      color: #6d28d9;
+      border-color: rgba(124, 58, 237, 0.36);
+    }
+    .inline-file-chip.is-image:hover {
+      background: #e9d5ff;
+      border-color: #7c3aed;
+    }
+    .inline-file-chip svg {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+    }
+    .inline-chip-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 185px;
+    }
+
+    /* 气泡内精致小缩略图区：发几张放几张，点击直接弹独立大图窗 */
+    .bubble-thumbs {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 118px;
+      overflow-y: auto;
+      padding: 1px 0;
+    }
+    .bubble-thumbs.visible {
+      display: flex;
+    }
+    .bubble-thumb-btn {
+      width: 54px;
+      height: 54px;
+      padding: 0;
+      border-radius: 10px;
+      border: 1.8px solid #3d2466;
+      background: #f5ebff;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.55);
+      transition: transform 0.14s ease, filter 0.14s ease;
+      flex-shrink: 0;
+    }
+    .bubble-thumb-btn:hover {
+      transform: translateY(-1.5px) scale(1.04);
+      filter: brightness(1.04);
+    }
+    .bubble-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 右上角悬浮手绘双图标栏（平时隐藏，鼠标移入气泡时浮现：去 AGY 图标 + 关闭叉号） */
+    .bubble-hover-tools {
+      position: absolute;
+      top: -12px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 12;
+      opacity: 0;
+      transform: translateY(3px) scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .bubble-shell:hover .bubble-hover-tools,
+    .bubble-shell.is-hovering .bubble-hover-tools {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .bubble-icon-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1.9px solid #3d2466;
+      background: linear-gradient(145deg, #fffaff 0%, #f3e8ff 65%, #fce7f3 100%);
+      color: #4c1d95;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.82);
+      transition: transform 0.13s ease, background 0.13s ease, filter 0.13s ease;
+    }
+    .bubble-icon-btn:hover {
+      transform: translateY(-1px) scale(1.08);
+      filter: brightness(1.04);
+    }
+    .bubble-icon-btn:active {
+      transform: translate(0.5px, 1px) scale(0.96);
+    }
+    .bubble-icon-btn.close-btn {
+      background: linear-gradient(145deg, #fff7fb 0%, #ffe4f1 100%);
+      color: #9d174d;
+    }
+    .bubble-icon-btn svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+    .memory-micro-hint {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(243, 232, 255, 0.92);
+      border: 1.3px solid rgba(124, 58, 237, 0.45);
+      color: #6b21a8;
+      font-size: 10.5px;
+      font-weight: 600;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: none;
+      width: fit-content;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .memory-micro-hint.show {
+      display: inline-flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .memory-micro-hint svg {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+    }
+
+    /* 手绘弯曲漫画小尾巴（按停靠方向自动切换：头顶向下 / 左侧向右 / 右侧向左） */
+    .comic-tail {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+    }
+    .stage.dock-above .comic-tail.tail-down {
+      display: block;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 16px;
+    }
+    .stage.dock-left .comic-tail.tail-right {
+      display: block;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 26px;
+    }
+    .stage.dock-right .comic-tail.tail-left {
+      display: block;
+      left: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 26px;
+    }
+
+    /* 方向 B：极简随身漫画音符/声波小徽章（保留漫画尾巴与手绘风，紧贴哈基米头侧，一触即播） */
+    .bubble-shell.voice-only {
+      min-width: 0;
+      max-width: 248px;
+      width: fit-content;
+      padding: 6px 12px;
+      border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px;
+      box-shadow: 2.8px 3.5px 0 rgba(61, 36, 102, 0.85), inset 0 2px 0 rgba(255, 255, 255, 0.96);
+    }
+    .bubble-shell.voice-only .comic-star-tr,
+    .bubble-shell.voice-only .bubble-body,
+    .bubble-shell.voice-only .bubble-thumbs {
+      display: none !important;
+    }
+    .bubble-shell.voice-only .comic-star-tl {
+      width: 14px;
+      height: 14px;
+      top: -8px;
+      left: 6px;
+    }
+    .bubble-shell.voice-only .bubble-hover-tools {
+      top: -26px;
+      right: 2px;
+      gap: 5px;
+    }
+    .bubble-shell.voice-only .bubble-icon-btn {
+      width: 22px;
+      height: 22px;
+    }
+    .bubble-shell.voice-only .bubble-icon-btn svg {
+      width: 11px;
+      height: 11px;
+    }
+    .bubble-audios {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .bubble-audios.visible {
+      display: flex;
+    }
+    .bubble-shell.voice-only .bubble-audios {
+      margin-top: 0;
+    }
+    .stage.dock-left .bubble-audios {
+      align-items: flex-end;
+    }
+    .stage.dock-right .bubble-audios {
+      align-items: flex-start;
+    }
+    .stage.dock-above .bubble-audios {
+      align-items: center;
+    }
+    .voice-badge-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 224px;
+    }
+    .stage.dock-left .voice-badge-group {
+      align-items: flex-end;
+    }
+    .stage.dock-right .voice-badge-group {
+      align-items: flex-start;
+    }
+    .stage.dock-above .voice-badge-group {
+      align-items: center;
+    }
+    .voice-badge-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .voice-badge-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border: none;
+      background: transparent;
+      color: #2b1846;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    /* 在文字+语音混合气泡里，语音胶囊自带轻描边 */
+    .bubble-shell:not(.voice-only) .voice-badge-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.8px solid #3d2466;
+      background: linear-gradient(145deg, #fffdf8 0%, #f3e8ff 100%);
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.8);
+    }
+    .voice-badge-btn:hover {
+      transform: scale(1.04);
+    }
+    .voice-badge-btn:active {
+      transform: scale(0.96);
+    }
+    .voice-note-svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      animation: noteBob 2.2s ease-in-out infinite;
+    }
+    .voice-badge-btn.playing .voice-note-svg {
+      display: none;
+    }
+    .voice-wave-svg {
+      display: none;
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+    .voice-badge-btn.playing .voice-wave-svg {
+      display: block;
+    }
+    .voice-badge-btn.playing .vw-a2 { animation: vwPulse 0.85s infinite 0.15s; }
+    .voice-badge-btn.playing .vw-a3 { animation: vwPulse 0.85s infinite 0.3s; }
+    @keyframes noteBob {
+      0%, 100% { transform: translateY(0) rotate(-3deg); }
+      50% { transform: translateY(-2px) rotate(4deg); }
+    }
+    @keyframes vwPulse {
+      0%, 100% { opacity: 0.22; }
+      50% { opacity: 1; }
+    }
+    .voice-badge-dur {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #3d2466;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .voice-unread-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 1.3px solid #fff;
+      box-shadow: 0 0 0 1px rgba(61, 36, 102, 0.35);
+      flex-shrink: 0;
+    }
+    .voice-unread-dot.read {
+      display: none;
+    }
+    /* 极小巧“文”字圆形图标：默认隐藏，点击开始播放或悬停气泡时轻巧浮出 */
+    .voice-trans-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1.6px solid #3d2466;
+      background: #f5f3ff;
+      color: #5b21b6;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .voice-badge-group.expanded .voice-trans-btn,
+    .bubble-shell.is-hovering .voice-trans-btn {
+      display: inline-flex;
+    }
+    .voice-trans-btn:hover {
+      background: #ede9fe;
+      transform: scale(1.06);
+    }
+    .voice-trans-btn.active {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+    .voice-trans-box {
+      display: none;
+      width: 100%;
+      max-width: 218px;
+      padding-top: 6px;
+      margin-top: 2px;
+      border-top: 1.5px dashed rgba(61, 36, 102, 0.28);
+      color: #2b1846;
+      font-size: 12.5px;
+      line-height: 1.5;
+      word-break: break-word;
+      text-align: left;
+    }
+    .voice-trans-box.open {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="bubble-stage" class="stage dock-above">
+    <div id="bubble-shell" class="bubble-shell">
+      <svg class="comic-star-tl" viewBox="0 0 24 24">
+        <path d="M12 1.5 C13.2 7.5 16.5 10.8 22.5 12 C16.5 13.2 13.2 16.5 12 22.5 C10.8 16.5 7.5 13.2 1.5 12 C7.5 10.8 10.8 7.5 12 1.5 Z"
+              fill="#f9a8d4" stroke="#3d2466" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <svg class="comic-star-tr" viewBox="0 0 24 24">
+        <path d="M12 2 C13.2 8 16 10.8 22 12 C16.5 13.2 13.2 16 12 22 C10.8 16 8 13.2 2 12 C8 10.8 10.8 8 12 2 Z"
+              fill="#93c5fd" stroke="#3d2466" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <div class="bubble-hover-tools">
+        <button id="btn-open-agy" type="button" class="bubble-icon-btn" title="去 AGY 查看" aria-label="去 AGY 查看">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M13.5 4.5 H19.5 V10.5" stroke="#3d2466" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.2 4.8 L11 13" stroke="#7c3aed" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M17.5 13.5 V17.5 C17.5 18.8 16.5 19.8 15.2 19.8 H6.8 C5.5 19.8 4.5 18.8 4.5 17.5 V9.1 C4.5 7.8 5.5 6.8 6.8 6.8 H10.8" stroke="#3d2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="btn-close-bubble" type="button" class="bubble-icon-btn close-btn" title="关闭" aria-label="关闭气泡">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M6.8 6.8 L17.2 17.2 M17.2 6.8 L6.8 17.2" stroke="#3d2466" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div id="bubble-text" class="bubble-body"></div>
+      <div id="bubble-thumbs" class="bubble-thumbs"></div>
+      <div id="bubble-audios" class="bubble-audios"></div>
+      <div id="memory-micro-hint" class="memory-micro-hint">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="M10 15.5 C7.6 13.5 5.4 11.7 5.4 9.4 C5.4 7.8 6.6 6.6 8.1 6.6 C8.9 6.6 9.6 7 10 7.7 C10.4 7 11.1 6.6 11.9 6.6 C13.4 6.6 14.6 7.8 14.6 9.4 C14.6 11.7 12.4 13.5 10 15.5 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        <span id="memory-micro-text">悄悄记下了一件小事</span>
+      </div>
+      <svg class="comic-tail tail-down" viewBox="0 0 28 18">
+        <path d="M4 1 C8 5 11 10 14 16 C16 10 19 5 24 1 Z" fill="#f9eaf9"/>
+        <path d="M4 1 C8 5 11 10 14 16 C16 10 19 5 24 1" fill="none" stroke="#3d2466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <svg class="comic-tail tail-right" viewBox="0 0 18 28">
+        <path d="M1 4 C5 8 10 11 16 14 C10 16 5 19 1 24 Z" fill="#fdf2f8"/>
+        <path d="M1 4 C5 8 10 11 16 14 C10 16 5 19 1 24" fill="none" stroke="#3d2466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <svg class="comic-tail tail-left" viewBox="0 0 18 28">
+        <path d="M17 4 C13 8 8 11 2 14 C8 16 13 19 17 24 Z" fill="#ffffff"/>
+        <path d="M17 4 C13 8 8 11 2 14 C8 16 13 19 17 24" fill="none" stroke="#3d2466" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+  <script src="./font-loader.js"></script>
+  <script>
+    const stageEl = document.getElementById("bubble-stage");
+    const shell = document.getElementById("bubble-shell");
+    const textEl = document.getElementById("bubble-text");
+    const thumbsEl = document.getElementById("bubble-thumbs");
+    const audiosEl = document.getElementById("bubble-audios");
+    const memHintEl = document.getElementById("memory-micro-hint");
+    const memHintTextEl = document.getElementById("memory-micro-text");
+    const btnOpenAgy = document.getElementById("btn-open-agy");
+    const btnCloseBubble = document.getElementById("btn-close-bubble");
+    let memHintTimer = null;
+    let currentImages = [];
+    let currentPlayingVoiceId = "";
+    const readVoiceIds = new Set();
+    let currentActionTarget = { source: "", conversationId: "" };
+    let isBubbleInteractive = false;
+    let isBubbleHovered = false;
+
+    function applyDock(dock) {
+      stageEl.classList.remove("dock-above", "dock-left", "dock-right");
+      if (dock === "left") stageEl.classList.add("dock-left");
+      else if (dock === "right") stageEl.classList.add("dock-right");
+      else stageEl.classList.add("dock-above");
+    }
+
+    function renderBubbleThumbs(images) {
+      currentImages = Array.isArray(images) ? images : [];
+      thumbsEl.innerHTML = "";
+      if (!currentImages.length) {
+        thumbsEl.classList.remove("visible");
+        return;
+      }
+      currentImages.forEach((img, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "bubble-thumb-btn";
+        btn.title = `${img.file_name || img.name || "图片"}（点击查看大图）`;
+        const el = document.createElement("img");
+        el.src = img.thumb_url || img.url || "";
+        el.alt = img.name || "";
+        btn.appendChild(el);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (window.hajimiAPI && window.hajimiAPI.openImageViewer) {
+            window.hajimiAPI.openImageViewer({ images: currentImages, index: idx });
+          }
+        });
+        thumbsEl.appendChild(btn);
+      });
+      thumbsEl.classList.add("visible");
+    }
+
+    let bubbleReleaseTimer = null;
+    function applyBubbleInteractiveNow(flag) {
+      if (isBubbleInteractive === flag) return;
+      isBubbleInteractive = flag;
+      if (window.hajimiAPI && window.hajimiAPI.setBubbleInteractive) {
+        window.hajimiAPI.setBubbleInteractive(flag);
+      }
+    }
+
+    function setBubbleInteractiveState(next, immediate = false) {
+      const flag = Boolean(next);
+      if (flag) {
+        clearTimeout(bubbleReleaseTimer);
+        bubbleReleaseTimer = null;
+        applyBubbleInteractiveNow(true);
+      } else if (immediate) {
+        clearTimeout(bubbleReleaseTimer);
+        bubbleReleaseTimer = null;
+        applyBubbleInteractiveNow(false);
+      } else {
+        if (!isBubbleInteractive || bubbleReleaseTimer) return;
+        bubbleReleaseTimer = setTimeout(() => {
+          bubbleReleaseTimer = null;
+          applyBubbleInteractiveNow(false);
+        }, 120);
+      }
+    }
+
+    function setBubbleHoverState(next) {
+      const flag = Boolean(next);
+      if (isBubbleHovered === flag) return;
+      isBubbleHovered = flag;
+      shell.classList.toggle("is-hovering", flag);
+      if (window.hajimiAPI && window.hajimiAPI.setBubbleHover) {
+        window.hajimiAPI.setBubbleHover(flag);
+      }
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      if (shell.classList.contains("fade-out")) {
+        setBubbleInteractiveState(false, true);
+        setBubbleHoverState(false);
+        return;
+      }
+      const r = shell.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) {
+        setBubbleInteractiveState(false, true);
+        setBubbleHoverState(false);
+        return;
+      }
+      // 给顶部双图标栏多留 14px 命中余量，其余透明留白区保持穿透不挡桌面
+      const over =
+        e.clientX >= r.left - 4 &&
+        e.clientX <= r.right + 6 &&
+        e.clientY >= r.top - 16 &&
+        e.clientY <= r.bottom + 6;
+      setBubbleInteractiveState(over);
+      setBubbleHoverState(over);
+    });
+
+    window.addEventListener("mouseleave", () => {
+      setBubbleInteractiveState(false);
+      setBubbleHoverState(false);
+    });
+
+    textEl.addEventListener("wheel", () => {
+      setBubbleHoverState(true);
+    }, { passive: true });
+
+    btnOpenAgy.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (
+        currentActionTarget.source === "pet_topic" &&
+        currentActionTarget.conversationId &&
+        window.hajimiAPI &&
+        window.hajimiAPI.activateBackgroundTask
+      ) {
+        window.hajimiAPI.activateBackgroundTask({
+          source: "pet_topic",
+          conversationId: currentActionTarget.conversationId,
+        });
+        setBubbleInteractiveState(false, true);
+        setBubbleHoverState(false);
+        if (window.hajimiAPI.closeBubble) window.hajimiAPI.closeBubble();
+        return;
+      }
+      window.hajimiAPI.openAgyWindow();
+    });
+
+    btnCloseBubble.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setBubbleInteractiveState(false, true);
+      setBubbleHoverState(false);
+      if (window.hajimiAPI && window.hajimiAPI.closeBubble) {
+        window.hajimiAPI.closeBubble();
+      }
+    });
+
+    window.hajimiAPI.onBubbleDock((dock) => {
+      applyDock(dock);
+    });
+
+    const MEDIA_API_BASE = "http://127.0.0.1:8765";
+    const INLINE_TOKEN_RE = /\[\[hchip:(image|file):([a-zA-Z0-9_-]+):([^\]]+)\]\]|`([^`\r\n]+)`|\*\*([^*\r\n]+)\*\*/g;
+
+    function createChipSvg(kind) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2.1");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      if (kind === "image") {
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", "3");
+        rect.setAttribute("y", "3");
+        rect.setAttribute("width", "18");
+        rect.setAttribute("height", "18");
+        rect.setAttribute("rx", "2");
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", "8.5");
+        circle.setAttribute("cy", "8.5");
+        circle.setAttribute("r", "1.5");
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        poly.setAttribute("points", "21 15 16 10 5 21");
+        svg.appendChild(rect);
+        svg.appendChild(circle);
+        svg.appendChild(poly);
+      } else {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z");
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+        poly.setAttribute("points", "14 2 14 8 20 8");
+        svg.appendChild(path);
+        svg.appendChild(poly);
+      }
+      return svg;
+    }
+
+    function appendInlineFormatted(parent, lineText) {
+      INLINE_TOKEN_RE.lastIndex = 0;
+      let lastIdx = 0;
+      let m;
+      while ((m = INLINE_TOKEN_RE.exec(lineText)) !== null) {
+        if (m.index > lastIdx) {
+          parent.appendChild(document.createTextNode(lineText.slice(lastIdx, m.index)));
+        }
+        if (m[1] && m[2] && m[3]) {
+          const kind = m[1];
+          const token = m[2];
+          const label = m[3];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `inline-file-chip is-${kind}`;
+          btn.title = kind === "image" ? `${label}（点击查看大图）` : `${label}（点击在文件夹中定位）`;
+          btn.appendChild(createChipSvg(kind));
+          const span = document.createElement("span");
+          span.className = "inline-chip-label";
+          span.textContent = label;
+          btn.appendChild(span);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (kind === "image") {
+              const url = `${MEDIA_API_BASE}/api/media/${token}`;
+              const thumb_url = `${MEDIA_API_BASE}/api/media/${token}?w=480`;
+              if (window.hajimiAPI && window.hajimiAPI.openImageViewer) {
+                window.hajimiAPI.openImageViewer({
+                  images: [{ id: token, url, thumb_url, name: label, file_name: label }],
+                  index: 0,
+                });
+              }
+            } else {
+              fetch(`${MEDIA_API_BASE}/api/media/${token}/reveal`, { method: "POST" })
+                .catch((err) => console.warn("[bubble] reveal file failed:", err));
+            }
+          });
+          parent.appendChild(btn);
+        } else if (m[4] !== undefined) {
+          const code = document.createElement("code");
+          code.className = "md-inline-code";
+          code.textContent = m[4];
+          parent.appendChild(code);
+        } else if (m[5] !== undefined) {
+          const strong = document.createElement("strong");
+          strong.className = "md-bold";
+          strong.textContent = m[5];
+          parent.appendChild(strong);
+        }
+        lastIdx = INLINE_TOKEN_RE.lastIndex;
+      }
+      if (lastIdx < lineText.length) {
+        parent.appendChild(document.createTextNode(lineText.slice(lastIdx)));
+      }
+    }
+
+    function renderBubbleFormattedText(container, text) {
+      container.innerHTML = "";
+      const raw = String(text || "");
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/);
+      let ul = null;
+      lines.forEach((line) => {
+        const listMatch = line.match(/^\s*[-*]\s+(.+)$/);
+        if (listMatch) {
+          if (!ul) {
+            ul = document.createElement("ul");
+            ul.className = "md-list";
+            container.appendChild(ul);
+          }
+          const li = document.createElement("li");
+          appendInlineFormatted(li, listMatch[1]);
+          ul.appendChild(li);
+          return;
+        }
+        ul = null;
+        if (!line.trim()) {
+          const gap = document.createElement("div");
+          gap.className = "md-gap";
+          container.appendChild(gap);
+          return;
+        }
+        const div = document.createElement("div");
+        div.className = "md-line";
+        appendInlineFormatted(div, line);
+        container.appendChild(div);
+      });
+    }
+
+    function syncBubbleVoicePlayingUI() {
+      audiosEl.querySelectorAll(".voice-badge-btn").forEach((btn) => {
+        const vid = btn.dataset.voiceId || "";
+        const isPlaying = Boolean(currentPlayingVoiceId && vid === currentPlayingVoiceId);
+        btn.classList.toggle("playing", isPlaying);
+        const grp = btn.closest(".voice-badge-group");
+        if (grp && isPlaying) grp.classList.add("expanded");
+      });
+    }
+
+    function cleanVoiceTranscriptForDisplay(raw) {
+      return String(raw || "")
+        .replace(/\[(?:[\u4e00-\u9fff]{1,8}|[a-zA-Z][a-zA-Z0-9_\-\s]{0,16})\]/g, "")
+        .replace(/\[(?:耳语|轻声|低语|吸气|呼气|叹气|轻笑|笑声|偷笑|窃笑|咯咯笑|闷笑|冷笑|苦笑|嗤笑|停顿|喘息|哽咽|抽泣|咳嗽|清嗓|哈欠|鼻息|气声|撒娇|嘟囔|嗯哼|呜咽|吮吸|吞咽|啧|哼|sigh|laugh|laughter|whisper|gasp|pause|chuckle|giggle|breath|cough|yawn)\s*/gi, "")
+        .replace(/[\[\]]/g, "")
+        .replace(/\s{2,}/g, " ")
+        .replace(/^\s*[，,、；;：:]+\s*/, "")
+        .trim();
+    }
+
+    function renderBubbleAudios(audios) {
+      const list = Array.isArray(audios) ? audios.filter((a) => a && a.url) : [];
+      audiosEl.innerHTML = "";
+      if (!list.length) {
+        audiosEl.classList.remove("visible");
+        return;
+      }
+      list.forEach((au, idx) => {
+        const vid = String(au.id || au.url || `au_${idx}`);
+        const dur = Math.max(1, Math.round(Number(au.duration_sec || 3)));
+        const transcript = cleanVoiceTranscriptForDisplay(au.transcript || "");
+
+        const group = document.createElement("div");
+        group.className = "voice-badge-group";
+
+        const row = document.createElement("div");
+        row.className = "voice-badge-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "voice-badge-btn";
+        btn.dataset.voiceId = vid;
+        btn.setAttribute("aria-label", "点击播放语音");
+        btn.innerHTML = `
+          <svg class="voice-note-svg" viewBox="0 0 24 24" fill="none">
+            <path d="M9 17.5 V6.8 L18.5 5 V15.2" stroke="#3d2466" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="6.8" cy="17.8" rx="2.6" ry="2.1" fill="#f472b6" stroke="#3d2466" stroke-width="1.9"/>
+            <ellipse cx="16.3" cy="15.6" rx="2.6" ry="2.1" fill="#a78bfa" stroke="#3d2466" stroke-width="1.9"/>
+          </svg>
+          <svg class="voice-wave-svg" viewBox="0 0 24 24" fill="none">
+            <circle cx="5.5" cy="12" r="2" fill="#7c3aed"/>
+            <path class="vw-a2" d="M10.2 8.2 A5.2 5.2 0 0 1 10.2 15.8" stroke="#3d2466" stroke-width="2.2" stroke-linecap="round"/>
+            <path class="vw-a3" d="M14.2 5.2 A9.4 9.4 0 0 1 14.2 18.8" stroke="#ec4899" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="voice-badge-dur">${dur}"</span>
+        `;
+
+        const dot = document.createElement("span");
+        dot.className = `voice-unread-dot${readVoiceIds.has(vid) ? " read" : ""}`;
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          readVoiceIds.add(vid);
+          dot.classList.add("read");
+          group.classList.add("expanded");
+          if (currentPlayingVoiceId === vid && window.hajimiAPI && window.hajimiAPI.stopSpeaking) {
+            window.hajimiAPI.stopSpeaking();
+            currentPlayingVoiceId = "";
+            syncBubbleVoicePlayingUI();
+            return;
+          }
+          if (window.hajimiAPI && window.hajimiAPI.playVoiceUrl) {
+            window.hajimiAPI.playVoiceUrl({ url: au.url, id: vid });
+          }
+        });
+
+        row.appendChild(btn);
+        row.appendChild(dot);
+
+        let transBox = null;
+        if (transcript) {
+          const tBtn = document.createElement("button");
+          tBtn.type = "button";
+          tBtn.className = "voice-trans-btn";
+          tBtn.textContent = "文";
+          tBtn.title = "展开/收起语音文字";
+          transBox = document.createElement("div");
+          transBox.className = "voice-trans-box";
+          transBox.textContent = transcript;
+          tBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const open = transBox.classList.toggle("open");
+            tBtn.classList.toggle("active", open);
+          });
+          row.appendChild(tBtn);
+        }
+
+        group.appendChild(row);
+        if (transBox) group.appendChild(transBox);
+        audiosEl.appendChild(group);
+      });
+      audiosEl.classList.add("visible");
+      syncBubbleVoicePlayingUI();
+    }
+
+    if (window.hajimiAPI && window.hajimiAPI.onVoicePlaybackState) {
+      window.hajimiAPI.onVoicePlaybackState((st) => {
+        if (!st) return;
+        currentPlayingVoiceId = st.playing ? String(st.id || "") : "";
+        syncBubbleVoicePlayingUI();
+      });
+    }
+
+    window.hajimiAPI.onBubbleUpdate((payload) => {
+      if (!payload) return;
+      if (payload.resetInteractive) {
+        setBubbleInteractiveState(false, true);
+        setBubbleHoverState(false);
+        return;
+      }
+      if (payload.keepContent) {
+        shell.classList.remove("fade-out");
+        return;
+      }
+      if (payload.fadeOut) {
+        shell.classList.add("fade-out");
+        setBubbleInteractiveState(false, true);
+        setBubbleHoverState(false);
+        return;
+      }
+      shell.classList.remove("fade-out");
+      currentActionTarget = {
+        source: payload.source || "",
+        conversationId: payload.conversationId || "",
+      };
+      if (btnOpenAgy) {
+        const isPetTopic = currentActionTarget.source === "pet_topic" && Boolean(currentActionTarget.conversationId);
+        btnOpenAgy.title = isPetTopic ? "切回该话题查看" : "去 AGY 查看";
+        btnOpenAgy.setAttribute("aria-label", btnOpenAgy.title);
+      }
+      const cleanTxt = String(payload.text || "").trim();
+      const imgs = Array.isArray(payload.images) ? payload.images : [];
+      const auds = Array.isArray(payload.audios)
+        ? payload.audios
+        : (Array.isArray(payload.blocks) ? payload.blocks.filter((b) => b && b.type === "audio" && b.url) : []);
+      const voiceOnly = !cleanTxt && imgs.length === 0 && auds.length > 0;
+      shell.classList.toggle("voice-only", voiceOnly);
+      renderBubbleFormattedText(textEl, cleanTxt);
+      textEl.scrollTop = 0;
+      renderBubbleThumbs(imgs);
+      renderBubbleAudios(auds);
+    });
+    window.hajimiAPI.onSettingsUpdated((prefs) => {
+      if (prefs && prefs.font) window.applyHajimiFont(prefs.font);
+    });
+    if (window.hajimiAPI.onMemoryRecorded) {
+      window.hajimiAPI.onMemoryRecorded((payload) => {
+        if (!payload || !memHintEl) return;
+        clearTimeout(memHintTimer);
+        memHintTextEl.textContent = payload.label || payload.text || "悄悄记下了一件小事";
+        memHintEl.classList.add("show");
+        memHintTimer = setTimeout(() => {
+          memHintEl.classList.remove("show");
+        }, 2800);
+      });
+    }
+  </script>
+</body>
+</html>

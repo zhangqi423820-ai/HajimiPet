@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>哈基米快捷入口</title>
+  <style>
+    :root {
+      --pet-font: "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif;
+      --anchor-scale: 1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--pet-font);
+      -webkit-font-smoothing: antialiased;
+    }
+    #dock-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    #dock-stage.visible {
+      opacity: 1;
+    }
+
+    @keyframes floatHandA {
+      0%, 100% { transform: translate(-50%, -50%) scale(var(--anchor-scale, 1)) rotate(-3deg); }
+      50% { transform: translate(-50%, calc(-50% - 2.5px)) scale(var(--anchor-scale, 1)) rotate(1.5deg); }
+    }
+    @keyframes floatHandB {
+      0%, 100% { transform: translate(-50%, -50%) scale(var(--anchor-scale, 1)) rotate(3deg); }
+      50% { transform: translate(-50%, calc(-50% - 2px)) scale(var(--anchor-scale, 1)) rotate(-2deg); }
+    }
+    @keyframes floatHandC {
+      0%, 100% { transform: translate(-50%, -50%) scale(var(--anchor-scale, 1)) rotate(-2deg); }
+      50% { transform: translate(-50%, calc(-50% - 2.5px)) scale(var(--anchor-scale, 1)) rotate(2deg); }
+    }
+
+    .hand-fab {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(-50%, -50%) scale(var(--anchor-scale, 1));
+      filter: drop-shadow(0 3px 7px rgba(36, 16, 72, 0.38));
+      transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, transform 0.14s ease;
+      outline: none;
+    }
+    .hand-fab:nth-child(3n + 1) {
+      width: 42px;
+      height: 42px;
+      animation: floatHandA 3.5s ease-in-out infinite;
+    }
+    .hand-fab:nth-child(3n + 2) {
+      width: 38px;
+      height: 38px;
+      animation: floatHandB 4.0s ease-in-out infinite;
+    }
+    .hand-fab:nth-child(3n + 3) {
+      width: 39px;
+      height: 39px;
+      animation: floatHandC 3.8s ease-in-out infinite;
+    }
+    .hand-fab:hover {
+      animation-play-state: paused;
+      filter: brightness(1.08) drop-shadow(0 4px 12px rgba(168, 85, 247, 0.65));
+      transform: translate(-50%, -50%) scale(calc(var(--anchor-scale, 1) * 1.14));
+      z-index: 30;
+    }
+    .hand-fab:active {
+      animation-play-state: paused;
+      transform: translate(-50%, -50%) scale(calc(var(--anchor-scale, 1) * 0.94));
+    }
+    .hand-fab.active {
+      filter: brightness(1.1) drop-shadow(0 0 12px rgba(244, 114, 182, 0.78));
+    }
+    .hand-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hand-fab::after {
+      content: attr(data-tip);
+      position: absolute;
+      left: calc(100% + 7px);
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1.6px solid #3d2466;
+      background: linear-gradient(135deg, #fffdf9 0%, #f5ebff 100%);
+      color: #3d2466;
+      font-family: var(--pet-font);
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.72);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    #dock-stage.tip-left .hand-fab::after {
+      left: auto;
+      right: calc(100% + 7px);
+      transform: translateY(-50%) translateX(4px);
+    }
+    .hand-fab:hover::after,
+    #dock-stage.tip-left .hand-fab:hover::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* 第 4 个手绘语音状态 SVG 图标 + 悬停接触向下展开紧凑功能条（不遮挡人物面部） */
+    @keyframes floatVoice {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-2.5px) rotate(2deg); }
+    }
+    .voice-dock-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 40px;
+      height: 40px;
+      transform: translate(-50%, -50%) scale(var(--anchor-scale, 1));
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .voice-dock-wrap.enabled {
+      display: flex;
+    }
+    .voice-dock-wrap .voice-fab {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 7px rgba(36, 16, 72, 0.38));
+      animation: floatVoice 3.9s ease-in-out infinite;
+      outline: none;
+      transition: filter 0.16s ease, transform 0.14s ease;
+    }
+    .voice-dock-wrap:hover {
+      z-index: 40;
+    }
+    .voice-dock-wrap:hover .voice-fab {
+      animation-play-state: paused;
+      transform: scale(1.12);
+      filter: brightness(1.06) drop-shadow(0 4px 12px rgba(168, 85, 247, 0.65));
+    }
+    .voice-dock-wrap.state-vs_off .voice-fab {
+      opacity: 0.9;
+      filter: saturate(0.55) drop-shadow(0 3px 6px rgba(36, 16, 72, 0.34));
+    }
+    .voice-dock-wrap.state-vs_loaded .voice-fab {
+      filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.78));
+    }
+    .voice-dock-bar {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%) translateY(-4px);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      min-width: 66px;
+      padding: 5px;
+      border-radius: 13px;
+      border: 1.8px solid #3d2466;
+      background: linear-gradient(160deg, #fffdf9 0%, #f5ebff 65%, #fce7f3 100%);
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.8);
+      white-space: nowrap;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    /* 顶部透明悬停桥，保证鼠标从 SVG 图标向下滑进功能条时不闪断 */
+    .voice-dock-bar::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      bottom: 100%;
+      height: 12px;
+    }
+    /* 靠近屏幕底部时改为向上展开，避免被任务栏裁切 */
+    .voice-dock-wrap.menu-up .voice-dock-bar {
+      top: auto;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%) translateY(4px);
+    }
+    .voice-dock-wrap.menu-up .voice-dock-bar::before {
+      bottom: auto;
+      top: 100%;
+    }
+    .voice-dock-wrap.menu-open .voice-dock-bar,
+    .voice-dock-wrap.menu-up.menu-open .voice-dock-bar {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .vd-btn {
+      padding: 3px 7px;
+      border-radius: 8px;
+      border: 1.4px solid #3d2466;
+      background: #ffffff;
+      color: #3d2466;
+      font-family: var(--pet-font);
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+    .vd-btn:hover {
+      background: #ede9fe;
+    }
+    .vd-btn:active {
+      transform: scale(0.94);
+    }
+    .vd-btn.primary {
+      background: #f3e8ff;
+      color: #5b21b6;
+    }
+    .vd-btn.warn {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #b45309;
+    }
+    .vd-btn.ok {
+      background: #dcfce7;
+      color: #166534;
+      border-color: #15803d;
+    }
+    /* 互动道具切换手绘图标 + 悬停展开 4 枚道具按钮（手 / 羽毛 / 皮鞭 / 逗猫棒） */
+    .prop-dock-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 40px;
+      height: 40px;
+      transform: translate(-50%, -50%) scale(var(--anchor-scale, 1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 26;
+      transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), top 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .prop-dock-wrap:hover,
+    .prop-dock-wrap.menu-open {
+      z-index: 42;
+    }
+    .prop-dock-wrap .prop-fab {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 3px 7px rgba(36, 16, 72, 0.38));
+      outline: none;
+      transition: filter 0.16s ease, transform 0.14s ease;
+    }
+    .prop-dock-wrap:hover .prop-fab {
+      transform: scale(1.12);
+      filter: brightness(1.06) drop-shadow(0 4px 12px rgba(168, 85, 247, 0.65));
+    }
+    .prop-dock-bar {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%) translateY(-4px);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      min-width: 68px;
+      padding: 5px;
+      border-radius: 13px;
+      border: 1.8px solid #3d2466;
+      background: linear-gradient(160deg, #fffdf9 0%, #f5ebff 65%, #fce7f3 100%);
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.8);
+      white-space: nowrap;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .prop-dock-bar::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      right: -8px;
+      bottom: 100%;
+      height: 12px;
+    }
+    .prop-dock-wrap.menu-up .prop-dock-bar {
+      top: auto;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%) translateY(4px);
+    }
+    .prop-dock-wrap.menu-up .prop-dock-bar::before {
+      bottom: auto;
+      top: 100%;
+    }
+    .prop-dock-wrap.menu-open .prop-dock-bar,
+    .prop-dock-wrap.menu-up.menu-open .prop-dock-bar {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .prop-btn {
+      padding: 3.5px 8px;
+      border-radius: 8px;
+      border: 1.4px solid #3d2466;
+      background: #ffffff;
+      color: #3d2466;
+      font-family: var(--pet-font);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.25;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+    .prop-btn:hover {
+      background: #ede9fe;
+    }
+    .prop-btn.active {
+      background: linear-gradient(135deg, #8b5cf6 0%, #c084fc 100%);
+      color: #ffffff;
+      border-color: #3d2466;
+    }
+    .prop-badge-dot {
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+      padding: 0 4px;
+      height: 14px;
+      border-radius: 999px;
+      border: 1.4px solid #3d2466;
+      background: #fdf4ff;
+      color: #5b21b6;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 11px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="dock-stage"></div>
+  <script src="./font-loader.js"></script>
+  <script>
+    const DOCK_ACTIONS = [
+      {
+        id: "chat",
+        tip: "和哈基米聊天 (Alt+Q)",
+        ariaLabel: "打开或收起聊天输入框",
+        svg: `<svg viewBox="0 0 52 52" class="hand-svg">
+          <defs>
+            <linearGradient id="handBubbleFill" x1="8%" y1="6%" x2="92%" y2="94%">
+              <stop offset="0%" stop-color="#fdf4ff"/>
+              <stop offset="55%" stop-color="#e9d5ff"/>
+              <stop offset="100%" stop-color="#c4b5fd"/>
+            </linearGradient>
+            <linearGradient id="handStarFill" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f9a8d4"/>
+              <stop offset="55%" stop-color="#a78bfa"/>
+              <stop offset="100%" stop-color="#7dd3fc"/>
+            </linearGradient>
+          </defs>
+          <path d="M12.5 16.5 C11.5 11.2 17.8 8.2 26.2 8.6 C34.8 9 41.2 12.8 40.8 20.5 C40.4 27.6 34.4 31.8 25.5 31.6 C22.5 31.5 19.8 31 17.6 30.2 L10.2 34.4 L12.8 27.2 C11.2 24.4 11.4 20.2 12.5 16.5 Z"
+                fill="url(#handBubbleFill)" stroke="#3d2466" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M16.5 13.8 C19.5 12.1 24.5 11.6 28.5 12.2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+          <circle cx="20.2" cy="20.4" r="2.1" fill="#5b3496"/>
+          <circle cx="26.2" cy="20.0" r="2.1" fill="#7c3aed"/>
+          <circle cx="32.2" cy="20.4" r="2.1" fill="#db2777"/>
+          <path d="M40.5 4.2 C41.3 8.2 43.8 10.7 47.8 11.5 C43.8 12.3 41.3 14.8 40.5 18.8 C39.7 14.8 37.2 12.3 33.2 11.5 C37.2 10.7 39.7 8.2 40.5 4.2 Z"
+                fill="url(#handStarFill)" stroke="#3d2466" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>`,
+      },
+      {
+        id: "prompts",
+        tip: "快捷提示词",
+        ariaLabel: "打开快捷提示词本",
+        svg: `<svg viewBox="0 0 52 52" class="hand-svg">
+          <defs>
+            <linearGradient id="handClipFill" x1="10%" y1="5%" x2="90%" y2="95%">
+              <stop offset="0%" stop-color="#fff7fe"/>
+              <stop offset="55%" stop-color="#f3e8ff"/>
+              <stop offset="100%" stop-color="#fbcfe8"/>
+            </linearGradient>
+          </defs>
+          <rect x="11.5" y="11" width="28" height="33" rx="6.5" fill="url(#handClipFill)" stroke="#3d2466" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M19.5 8 C19.5 6.3 21.5 5.4 25.5 5.4 C29.5 5.4 31.5 6.3 31.5 8 L31.5 13.2 L19.5 13.2 Z"
+                fill="#f9a8d4" stroke="#3d2466" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M18 21.5 H33 M18 28.5 H31 M18 35.2 H27.2" fill="none" stroke="#5b3496" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M40.8 29.5 C41.4 32.8 43.2 34.6 46.5 35.2 C43.2 35.8 41.4 37.6 40.8 40.9 C40.2 37.6 38.4 35.8 35.1 35.2 C38.4 34.6 40.2 32.8 40.8 29.5 Z"
+                fill="#c084fc" stroke="#3d2466" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>`,
+      },
+    ];
+
+    const stage = document.getElementById("dock-stage");
+    const btnMap = new Map();
+
+    for (const act of DOCK_ACTIONS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = `dock-btn-${act.id}`;
+      btn.className = `hand-fab fab-${act.id}`;
+      btn.setAttribute("data-tip", act.tip);
+      btn.setAttribute("aria-label", act.ariaLabel);
+      btn.innerHTML = act.svg;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.hajimiAPI && window.hajimiAPI.dockTriggerAction) {
+          window.hajimiAPI.dockTriggerAction(act.id);
+        }
+      });
+      stage.appendChild(btn);
+      btnMap.set(act.id, btn);
+    }
+
+    // 第 4 枚手绘语音状态 SVG 图标 + 悬停接触展开快捷功能按钮
+    const VOICE_API = "http://127.0.0.1:8765";
+    const voiceWrap = document.createElement("div");
+    voiceWrap.id = "dock-voice-wrap";
+    voiceWrap.className = "voice-dock-wrap";
+    voiceWrap.innerHTML = `
+      <div class="voice-dock-bar" id="voice-dock-bar">
+        <button type="button" class="vd-btn primary" id="vd-route-btn" title="点击切换路由：云端 / 混合 / 本地">云端</button>
+        <button type="button" class="vd-btn" id="vd-power-btn" title="静默启动或关闭 VoiceStudio 后台">启后台</button>
+        <button type="button" class="vd-btn" id="vd-unload-btn" title="调用 VoiceStudio 内置接口立即卸载模型释放显存">卸显存</button>
+        <button type="button" class="vd-btn" id="vd-mode-btn" title="切换显存清理策略：自动闲置卸载 / 仅手动卸载">自动清</button>
+      </div>
+      <button type="button" class="voice-fab" id="dock-btn-voice" aria-label="语音与 VoiceStudio 状态（点击打开详细设置）">
+        <svg viewBox="0 0 52 52" class="hand-svg">
+          <defs>
+            <linearGradient id="handVoiceFill" x1="8%" y1="6%" x2="92%" y2="94%">
+              <stop offset="0%" stop-color="#fff8fe"/>
+              <stop offset="55%" stop-color="#e9d5ff"/>
+              <stop offset="100%" stop-color="#fbcfe8"/>
+            </linearGradient>
+          </defs>
+          <rect x="9.5" y="10.5" width="32" height="32" rx="12" fill="url(#handVoiceFill)" stroke="#3d2466" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M15.5 15.2 C18.5 13.7 23 13.4 27.2 14" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+          <path d="M16.5 26.5 H19.2 L21.6 20 L24.8 33 L27.8 22 L30.2 29.5 L32 26.5 H34.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 35.2 C11.4 37.5 12.7 38.8 15 39.2 C12.7 39.6 11.4 40.9 11 43.2 C10.6 40.9 9.3 39.6 7 39.2 C9.3 38.8 10.6 37.5 11 35.2 Z"
+                fill="#c084fc" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/>
+          <circle id="vd-status-gem" cx="39.5" cy="13" r="5.5" fill="#94a3b8" stroke="#3d2466" stroke-width="2"/>
+          <circle cx="37.8" cy="11.3" r="1.4" fill="#ffffff" opacity="0.9"/>
+        </svg>
+      </button>
+    `;
+    stage.appendChild(voiceWrap);
+    btnMap.set("voice", voiceWrap);
+
+    // 互动道具切换图标 + 悬停展开 4 枚道具（手 / 羽毛 / 皮鞭 / 逗猫棒）
+    const PROP_ITEMS = [
+      { id: "hand", label: "手", short: "手" },
+      { id: "feather", label: "羽毛", short: "羽" },
+      { id: "whip", label: "皮鞭", short: "鞭" },
+      { id: "wand", label: "逗猫棒", short: "棒" },
+    ];
+    let currentTouchProp = "hand";
+    const propWrap = document.createElement("div");
+    propWrap.id = "dock-prop-wrap";
+    propWrap.className = "prop-dock-wrap";
+    propWrap.innerHTML = `
+      <div class="prop-dock-bar" id="prop-dock-bar">
+        ${PROP_ITEMS.map((p) => `<button type="button" class="prop-btn${p.id === "hand" ? " active" : ""}" data-prop="${p.id}">${p.label}</button>`).join("")}
+      </div>
+      <button type="button" class="prop-fab" id="dock-btn-props" aria-label="切换互动道具（手/羽毛/皮鞭/逗猫棒）">
+        <svg viewBox="0 0 52 52" class="hand-svg">
+          <defs>
+            <linearGradient id="handPropFill" x1="8%" y1="6%" x2="92%" y2="94%">
+              <stop offset="0%" stop-color="#fff8fe"/>
+              <stop offset="55%" stop-color="#ede9fe"/>
+              <stop offset="100%" stop-color="#fbcfe8"/>
+            </linearGradient>
+          </defs>
+          <rect x="9.5" y="10.5" width="32" height="32" rx="12" fill="url(#handPropFill)" stroke="#3d2466" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M16 35 L33 18" stroke="#3d2466" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M33 18 L36 15" stroke="#a855f7" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M25.5 14.5 L26.6 17.5 L29.6 18.6 L26.6 19.7 L25.5 22.7 L24.4 19.7 L21.4 18.6 L24.4 17.5 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.3" stroke-linejoin="round"/>
+        </svg>
+        <span class="prop-badge-dot" id="prop-badge-dot">手</span>
+      </button>
+    `;
+    stage.appendChild(propWrap);
+    btnMap.set("props", propWrap);
+
+    const propBar = document.getElementById("prop-dock-bar");
+    const propFab = document.getElementById("dock-btn-props");
+    const propBadgeDot = document.getElementById("prop-badge-dot");
+
+    function renderPropDockUI(propId) {
+      currentTouchProp = propId || "hand";
+      const found = PROP_ITEMS.find((p) => p.id === currentTouchProp) || PROP_ITEMS[0];
+      if (propBadgeDot) propBadgeDot.textContent = found.short;
+      propBar.querySelectorAll(".prop-btn").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-prop") === found.id);
+      });
+    }
+
+    propFab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = PROP_ITEMS.findIndex((p) => p.id === currentTouchProp);
+      const next = PROP_ITEMS[(idx + 1) % PROP_ITEMS.length].id;
+      renderPropDockUI(next);
+      if (window.hajimiAPI && window.hajimiAPI.setTouchProp) {
+        window.hajimiAPI.setTouchProp(next);
+      }
+    });
+
+    propBar.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest(".prop-btn");
+      if (!btn) return;
+      e.stopPropagation();
+      const next = btn.getAttribute("data-prop") || "hand";
+      renderPropDockUI(next);
+      if (window.hajimiAPI && window.hajimiAPI.setTouchProp) {
+        window.hajimiAPI.setTouchProp(next);
+      }
+    });
+
+    if (window.hajimiAPI && window.hajimiAPI.onTouchPropChanged) {
+      window.hajimiAPI.onTouchPropChanged((propId) => {
+        renderPropDockUI(propId);
+      });
+    }
+
+    const vdGem = document.getElementById("vd-status-gem");
+    const vdRouteBtn = document.getElementById("vd-route-btn");
+    const vdPowerBtn = document.getElementById("vd-power-btn");
+    const vdUnloadBtn = document.getElementById("vd-unload-btn");
+    const vdModeBtn = document.getElementById("vd-mode-btn");
+    const vdFab = document.getElementById("dock-btn-voice");
+
+    let vdStatus = null;
+    let vdPollTimer = null;
+    let vdEnabled = false;
+    let vdVisible = false;
+
+    const ROUTE_CYCLE = ["cloud", "hybrid", "local"];
+    const ROUTE_SHORT = { cloud: "云端", hybrid: "混合", local: "本地" };
+
+    function renderVoiceDockUI() {
+      if (!vdStatus || !vdStatus.ok) return;
+      const rm = vdStatus.route_mode || "cloud";
+      const vs = vdStatus.voicestudio || {};
+      const running = Boolean(vs.running);
+      const loaded = Number(vs.loaded_count || 0);
+      const autoUnload = vs.auto_unload_enabled !== false;
+
+      voiceWrap.classList.remove("state-cloud", "state-vs_off", "state-vs_standby", "state-vs_loaded");
+      let gemColor = "#22c55e";
+      let visualState = "cloud";
+      if (rm === "cloud") {
+        gemColor = "#22c55e";
+        visualState = "cloud";
+      } else if (!running) {
+        gemColor = "#94a3b8";
+        visualState = "vs_off";
+      } else if (loaded > 0) {
+        gemColor = "#f59e0b";
+        visualState = "vs_loaded";
+      } else {
+        gemColor = "#10b981";
+        visualState = "vs_standby";
+      }
+      voiceWrap.classList.add(`state-${visualState}`);
+      if (vdGem) vdGem.setAttribute("fill", gemColor);
+
+      vdRouteBtn.textContent = ROUTE_SHORT[rm] || "云端";
+      vdPowerBtn.textContent = running ? "关后台" : "启后台";
+      vdPowerBtn.className = `vd-btn ${running ? "ok" : ""}`;
+      vdUnloadBtn.style.display = running ? "" : "none";
+      vdUnloadBtn.className = `vd-btn ${loaded > 0 ? "warn" : ""}`;
+      vdUnloadBtn.textContent = loaded > 0 ? `卸显存(${loaded})` : "卸显存";
+      vdModeBtn.textContent = autoUnload ? "自动清" : "手动清";
+      vdModeBtn.className = `vd-btn ${autoUnload ? "primary" : ""}`;
+    }
+
+    let vdLastFetchAt = 0;
+    async function refreshVoiceDockStatus(force = false) {
+      if (!vdEnabled) return;
+      const now = Date.now();
+      if (!force && now - vdLastFetchAt < 3500) return;
+      vdLastFetchAt = now;
+      try {
+        const r = await fetch(`${VOICE_API}/api/voice/status`);
+        if (!r.ok) return;
+        vdStatus = await r.json();
+        renderVoiceDockUI();
+      } catch (_) {}
+    }
+
+    function syncVoiceDockPolling() {
+      if (vdEnabled && vdVisible) {
+        refreshVoiceDockStatus(false);
+        if (!vdPollTimer) vdPollTimer = setInterval(() => refreshVoiceDockStatus(false), 5000);
+      } else if (vdPollTimer) {
+        clearInterval(vdPollTimer);
+        vdPollTimer = null;
+      }
+    }
+
+    vdFab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (window.hajimiAPI && window.hajimiAPI.dockTriggerAction) {
+        window.hajimiAPI.dockTriggerAction("voice-settings");
+      }
+    });
+
+    vdRouteBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const cur = (vdStatus && vdStatus.route_mode) || "cloud";
+      const next = ROUTE_CYCLE[(ROUTE_CYCLE.indexOf(cur) + 1) % ROUTE_CYCLE.length];
+      try {
+        const r = await fetch(`${VOICE_API}/api/voice/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ route_mode: next }),
+        });
+        if (r.ok) {
+          vdStatus = await r.json();
+          renderVoiceDockUI();
+        }
+      } catch (_) {}
+    });
+
+    vdPowerBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const running = Boolean(vdStatus && vdStatus.voicestudio && vdStatus.voicestudio.running);
+      vdPowerBtn.textContent = running ? "关闭中" : "启动中";
+      try {
+        await fetch(`${VOICE_API}/api/voice/voicestudio/${running ? "stop" : "start"}`, { method: "POST" });
+      } catch (_) {}
+      await refreshVoiceDockStatus(true);
+    });
+
+    vdUnloadBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      vdUnloadBtn.textContent = "卸载中";
+      try {
+        await fetch(`${VOICE_API}/api/voice/voicestudio/unload`, { method: "POST" });
+      } catch (_) {}
+      await refreshVoiceDockStatus(true);
+    });
+
+    vdModeBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const curAuto = !(vdStatus && vdStatus.voicestudio && vdStatus.voicestudio.auto_unload_enabled === false);
+      try {
+        const r = await fetch(`${VOICE_API}/api/voice/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voicestudio: { auto_unload_enabled: !curAuto } }),
+        });
+        if (r.ok) {
+          vdStatus = await r.json();
+          renderVoiceDockUI();
+        }
+      } catch (_) {}
+    });
+
+    // 仅在光标命中具体手绘图标或展开的功能条时解锁鼠标交互；采用显式菜单态 + 防抖切回穿透，根治接触不良与闪断
+    let dockInteractiveNow = false;
+    let dockReleaseTimer = null;
+    let propMenuCloseTimer = null;
+    let voiceMenuCloseTimer = null;
+
+    function applyDockInteractiveNow(next, forceSync = false) {
+      const flag = Boolean(next);
+      if (!forceSync && flag === dockInteractiveNow) return;
+      dockInteractiveNow = flag;
+      if (window.hajimiAPI && window.hajimiAPI.setDockInteractive) {
+        window.hajimiAPI.setDockInteractive(flag);
+      }
+      if (window.hajimiAPI && window.hajimiAPI.dockHoverState) {
+        window.hajimiAPI.dockHoverState(flag);
+      }
+    }
+
+    function setDockInteractiveState(hit, forceSync = false) {
+      if (hit) {
+        clearTimeout(dockReleaseTimer);
+        dockReleaseTimer = null;
+        applyDockInteractiveNow(true, forceSync);
+      } else if (forceSync) {
+        clearTimeout(dockReleaseTimer);
+        dockReleaseTimer = null;
+        clearTimeout(propMenuCloseTimer);
+        clearTimeout(voiceMenuCloseTimer);
+        propWrap.classList.remove("menu-open");
+        voiceWrap.classList.remove("menu-open");
+        applyDockInteractiveNow(false, true);
+      } else {
+        if (!dockInteractiveNow || dockReleaseTimer) return;
+        dockReleaseTimer = setTimeout(() => {
+          dockReleaseTimer = null;
+          applyDockInteractiveNow(false, false);
+        }, 160);
+      }
+    }
+
+    function rectHit(rect, x, y, pad = 6) {
+      if (!rect || rect.width <= 0 || rect.height <= 0) return false;
+      return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
+    }
+
+    function unionBridgeHit(fabEl, barEl, x, y, pad = 8) {
+      const r1 = fabEl ? fabEl.getBoundingClientRect() : null;
+      const r2 = barEl ? barEl.getBoundingClientRect() : null;
+      if (!r1 || r1.width <= 0) return false;
+      if (rectHit(r1, x, y, pad)) return true;
+      if (!r2 || r2.width <= 0 || r2.height <= 0) return false;
+      const bL = Math.min(r1.left, r2.left) - pad;
+      const bR = Math.max(r1.right, r2.right) + pad;
+      const bT = Math.min(r1.top, r2.top) - pad;
+      const bB = Math.max(r1.bottom, r2.bottom) + pad;
+      return x >= bL && x <= bR && y >= bT && y <= bB;
+    }
+
+    function closePropMenuNow() {
+      clearTimeout(propMenuCloseTimer);
+      propMenuCloseTimer = null;
+      propWrap.classList.remove("menu-open");
+    }
+
+    function closeVoiceMenuNow() {
+      clearTimeout(voiceMenuCloseTimer);
+      voiceMenuCloseTimer = null;
+      voiceWrap.classList.remove("menu-open");
+    }
+
+    function scheduleClosePropMenu() {
+      if (propWrap.classList.contains("menu-open") && !propMenuCloseTimer) {
+        propMenuCloseTimer = setTimeout(() => {
+          propMenuCloseTimer = null;
+          propWrap.classList.remove("menu-open");
+        }, 220);
+      }
+    }
+
+    function scheduleCloseVoiceMenu() {
+      if (voiceWrap.classList.contains("menu-open") && !voiceMenuCloseTimer) {
+        voiceMenuCloseTimer = setTimeout(() => {
+          voiceMenuCloseTimer = null;
+          voiceWrap.classList.remove("menu-open");
+        }, 220);
+      }
+    }
+
+    function isPointOnDockControl(x, y) {
+      if (!vdVisible) return false;
+
+      // 1. 常规手绘按钮（聊 / 快捷提示词）：命中时立刻收起下方展开的子菜单，保持界面清爽
+      for (const act of DOCK_ACTIONS) {
+        const btn = btnMap.get(act.id);
+        if (btn && rectHit(btn.getBoundingClientRect(), x, y, 6)) {
+          closePropMenuNow();
+          closeVoiceMenuNow();
+          return true;
+        }
+      }
+
+      const voiceEnabled = voiceWrap.classList.contains("enabled");
+      const voiceBarEl = voiceEnabled ? document.getElementById("voice-dock-bar") : null;
+      const propOpen = propWrap.classList.contains("menu-open");
+      const voiceOpen = voiceEnabled && voiceWrap.classList.contains("menu-open");
+
+      const onPropFab = rectHit(propFab.getBoundingClientRect(), x, y, 6);
+      const onPropZone = onPropFab || (propOpen && unionBridgeHit(propFab, propBar, x, y, 8));
+      const onVoiceFab = voiceEnabled && rectHit(vdFab.getBoundingClientRect(), x, y, 6);
+      const onVoiceZone = voiceEnabled && (onVoiceFab || (voiceOpen && unionBridgeHit(vdFab, voiceBarEl, x, y, 8)));
+
+      // 2. 严格互斥仲裁：同一时刻只允许一个子菜单展开，彻底杜绝道具菜单与语音菜单上下叠压
+      if (propOpen && onPropZone) {
+        clearTimeout(propMenuCloseTimer);
+        propMenuCloseTimer = null;
+        closeVoiceMenuNow();
+        return true;
+      }
+      if (voiceOpen && onVoiceZone && !onPropFab) {
+        clearTimeout(voiceMenuCloseTimer);
+        voiceMenuCloseTimer = null;
+        closePropMenuNow();
+        return true;
+      }
+
+      if (onPropFab) {
+        clearTimeout(propMenuCloseTimer);
+        propMenuCloseTimer = null;
+        closeVoiceMenuNow();
+        propWrap.classList.add("menu-open");
+        return true;
+      }
+      if (onVoiceFab) {
+        clearTimeout(voiceMenuCloseTimer);
+        voiceMenuCloseTimer = null;
+        closePropMenuNow();
+        voiceWrap.classList.add("menu-open");
+        return true;
+      }
+
+      scheduleClosePropMenu();
+      scheduleCloseVoiceMenu();
+      return false;
+    }
+
+    document.addEventListener("mousemove", (e) => {
+      setDockInteractiveState(isPointOnDockControl(e.clientX, e.clientY));
+    });
+    document.addEventListener("mouseleave", () => {
+      setDockInteractiveState(false, false);
+    });
+
+    if (window.hajimiAPI && window.hajimiAPI.onActionDockState) {
+      window.hajimiAPI.onActionDockState((payload) => {
+        if (!payload) return;
+        if (typeof payload.scale === "number" && Number.isFinite(payload.scale)) {
+          document.documentElement.style.setProperty("--anchor-scale", String(payload.scale));
+        }
+        if (typeof payload.showVoiceDockIcon === "boolean") {
+          vdEnabled = payload.showVoiceDockIcon;
+          voiceWrap.classList.toggle("enabled", vdEnabled);
+        }
+        if (payload.tipSide === "left" || payload.tipSide === "right") {
+          stage.classList.toggle("tip-left", payload.tipSide === "left");
+        }
+        if (payload.voiceMenuDir === "up" || payload.voiceMenuDir === "down") {
+          voiceWrap.classList.toggle("menu-up", payload.voiceMenuDir === "up");
+          propWrap.classList.toggle("menu-up", payload.voiceMenuDir === "up");
+        }
+        if (Array.isArray(payload.buttons)) {
+          for (const item of payload.buttons) {
+            const btn = btnMap.get(item.id);
+            if (!btn) continue;
+            btn.style.left = `${Math.round(item.x)}px`;
+            btn.style.top = `${Math.round(item.y)}px`;
+          }
+        }
+        const chatBtn = btnMap.get("chat");
+        if (chatBtn && typeof payload.chatOpen === "boolean") {
+          chatBtn.classList.toggle("active", payload.chatOpen);
+        }
+        if (typeof payload.visible === "boolean") {
+          vdVisible = payload.visible;
+          stage.classList.toggle("visible", payload.visible);
+          if (!payload.visible) {
+            setDockInteractiveState(false, true);
+          }
+        }
+        if (payload.resetInteractive) {
+          setDockInteractiveState(false, true);
+        }
+        syncVoiceDockPolling();
+      });
+    }
+
+    if (window.hajimiAPI && window.hajimiAPI.onSettingsUpdated) {
+      window.hajimiAPI.onSettingsUpdated((prefs) => {
+        if (prefs && prefs.font && window.applyHajimiFont) {
+          window.applyHajimiFont(prefs.font);
+        }
+        if (prefs && typeof prefs.showVoiceDockIcon === "boolean") {
+          vdEnabled = prefs.showVoiceDockIcon;
+          voiceWrap.classList.toggle("enabled", vdEnabled);
+          syncVoiceDockPolling();
+        }
+      });
+    }
+  </script>
+</body>
+</html>

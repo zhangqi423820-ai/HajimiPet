@@ -1,0 +1,13 @@
+{
+  "name": "hajimi-pet-frontend",
+  "version": "0.1.0",
+  "description": "Windows transparent floating dual-mode Live2D desktop companion (Hajimi)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:cubism": "npx esbuild src/cubism5-engine.ts --bundle --format=iife --minify --outfile=src/live2d-cubism5.bundle.js"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}

@@ -1,0 +1,489 @@
+{
+  "schema_version": "1.0.0",
+  "skin_id": "deepseek-free",
+  "name": "DeepSeek · 大肥鱼",
+  "driver_type": "vts_avatar",
+  "generated_at": "2026-12-17T06:18:01.545130+00:00",
+  "model_file": "DeepSeek/大肥鱼.model3.json",
+  "vtube_file": "DeepSeek/大肥鱼.vtube.json",
+  "counts": {
+    "parameters": 509,
+    "parts": 148,
+    "expressions": 21,
+    "actions": 3,
+    "motions": 8
+  },
+  "capabilities": {
+    "expressions": [
+      "体型1",
+      "体型2",
+      "兔牙",
+      "前倾",
+      "加载",
+      "单片眼镜",
+      "圈圈眼",
+      "尾巴开关",
+      "屑屑眼",
+      "流冷汗",
+      "流泪",
+      "爱心眼",
+      "胸口衣服",
+      "脱鞋",
+      "脸红",
+      "裙子切换",
+      "钢盆",
+      "黑框眼镜",
+      "黑脸",
+      "默认体型",
+      "＞＜"
+    ],
+    "expression_details": [
+      {
+        "name": "体型1",
+        "file": "DeepSeek/Exp3/体型1.exp3.json",
+        "params": [
+          {
+            "id": "Clothes2",
+            "value": 0.4000000059604645,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "体型2",
+        "file": "DeepSeek/Exp3/体型2.exp3.json",
+        "params": [
+          {
+            "id": "Clothes2",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "兔牙",
+        "file": "DeepSeek/Exp3/兔牙.exp3.json",
+        "params": [
+          {
+            "id": "key9",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "前倾",
+        "file": "DeepSeek/Exp3/前倾.exp3.json",
+        "params": [
+          {
+            "id": "LeanInput",
+            "value": -30.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "加载",
+        "file": "DeepSeek/Exp3/加载.exp3.json",
+        "params": [
+          {
+            "id": "key8",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "单片眼镜",
+        "file": "DeepSeek/Exp3/单片眼镜.exp3.json",
+        "params": [
+          {
+            "id": "key12",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "圈圈眼",
+        "file": "DeepSeek/Exp3/圈圈眼.exp3.json",
+        "params": [
+          {
+            "id": "key3",
+            "value": 1.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key4",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key5",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key6",
+            "value": 0.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "尾巴开关",
+        "file": "DeepSeek/Exp3/尾巴开关.exp3.json",
+        "params": [
+          {
+            "id": "Clothes5",
+            "value": -1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "屑屑眼",
+        "file": "DeepSeek/Exp3/屑屑眼.exp3.json",
+        "params": [
+          {
+            "id": "key3",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key5",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key6",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "流冷汗",
+        "file": "DeepSeek/Exp3/流冷汗.exp3.json",
+        "params": [
+          {
+            "id": "key13",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "流泪",
+        "file": "DeepSeek/Exp3/流泪.exp3.json",
+        "params": [
+          {
+            "id": "key2",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "爱心眼",
+        "file": "DeepSeek/Exp3/爱心眼.exp3.json",
+        "params": [
+          {
+            "id": "key4",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "胸口衣服",
+        "file": "DeepSeek/Exp3/胸口衣服.exp3.json",
+        "params": [
+          {
+            "id": "Clothes3",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "脱鞋",
+        "file": "DeepSeek/Exp3/脱鞋.exp3.json",
+        "params": [
+          {
+            "id": "Clothes4",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "脸红",
+        "file": "DeepSeek/Exp3/脸红.exp3.json",
+        "params": [
+          {
+            "id": "key7",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "裙子切换",
+        "file": "DeepSeek/Exp3/裙子切换.exp3.json",
+        "params": [
+          {
+            "id": "Clothes1",
+            "value": -1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "钢盆",
+        "file": "DeepSeek/Exp3/钢盆.exp3.json",
+        "params": [
+          {
+            "id": "key10",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "黑框眼镜",
+        "file": "DeepSeek/Exp3/黑框眼镜.exp3.json",
+        "params": [
+          {
+            "id": "key11",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "黑脸",
+        "file": "DeepSeek/Exp3/黑脸.exp3.json",
+        "params": [
+          {
+            "id": "key1",
+            "value": 1.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "默认体型",
+        "file": "DeepSeek/Exp3/默认体型.exp3.json",
+        "params": [
+          {
+            "id": "Clothes2",
+            "value": 0.0,
+            "blend": "Add"
+          }
+        ]
+      },
+      {
+        "name": "＞＜",
+        "file": "DeepSeek/Exp3/＞＜.exp3.json",
+        "params": [
+          {
+            "id": "key3",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key4",
+            "value": 0.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key5",
+            "value": 1.0,
+            "blend": "Add"
+          },
+          {
+            "id": "key6",
+            "value": 0.0,
+            "blend": "Add"
+          }
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "id": "抚胸手",
+        "aliases": [
+          "抚胸手",
+          "举手",
+          "抚胸"
+        ],
+        "type": "paired_motion",
+        "enter": {
+          "name": "抚胸手打开",
+          "file_name": "默认手切举手.motion3.json",
+          "file": "DeepSeek/Animation/默认手切举手.motion3.json",
+          "stops_on_last_frame": true
+        },
+        "exit": {
+          "name": "抚胸手关闭",
+          "file_name": "举手切默认手.motion3.json",
+          "file": "DeepSeek/Animation/举手切默认手.motion3.json",
+          "stops_on_last_frame": false
+        }
+      },
+      {
+        "id": "竖手指",
+        "aliases": [
+          "竖手指",
+          "竖食指",
+          "指人"
+        ],
+        "type": "paired_motion",
+        "enter": {
+          "name": "竖手指打开",
+          "file_name": "竖手指切出来动画.motion3.json",
+          "file": "DeepSeek/Animation/竖手指切出来动画.motion3.json",
+          "stops_on_last_frame": true
+        },
+        "exit": {
+          "name": "竖手指关闭",
+          "file_name": "竖手指切回默认.motion3.json",
+          "file": "DeepSeek/Animation/竖手指切回默认.motion3.json",
+          "stops_on_last_frame": false
+        }
+      },
+      {
+        "id": "狗尾巴草",
+        "aliases": [
+          "狗尾巴草",
+          "狗尾草",
+          "叼草"
+        ],
+        "type": "paired_motion",
+        "enter": {
+          "name": "狗尾巴草打开",
+          "file_name": "狗尾草切换出来.motion3.json",
+          "file": "DeepSeek/Animation/狗尾草切换出来.motion3.json",
+          "stops_on_last_frame": true
+        },
+        "exit": {
+          "name": "狗尾巴草关闭",
+          "file_name": "狗尾草切回默认手.motion3.json",
+          "file": "DeepSeek/Animation/狗尾草切回默认手.motion3.json",
+          "stops_on_last_frame": false
+        }
+      }
+    ],
+    "action_names": [
+      "抚胸手",
+      "竖手指",
+      "狗尾巴草"
+    ],
+    "motion_groups": [],
+    "semantic_parts": [
+      {
+        "key": "body",
+        "label": "359大肥鱼公皮补拆-导入2.psd"
+      },
+      {
+        "key": "head",
+        "label": "头顶"
+      },
+      {
+        "key": "eye",
+        "label": "眼睛"
+      },
+      {
+        "key": "neck",
+        "label": "脖子"
+      },
+      {
+        "key": "chest",
+        "label": "胸口"
+      },
+      {
+        "key": "ear",
+        "label": "耳朵"
+      },
+      {
+        "key": "belly",
+        "label": "肚子"
+      },
+      {
+        "key": "leg",
+        "label": "腿"
+      },
+      {
+        "key": "hand",
+        "label": "小手"
+      },
+      {
+        "key": "tail",
+        "label": "尾巴"
+      },
+      {
+        "key": "mouth",
+        "label": "嘴巴"
+      }
+    ],
+    "props": [
+      {
+        "id": "hand",
+        "label": "手",
+        "verb": "摸了摸",
+        "description": "默认手势，温柔抚摸、揉脸、贴贴与长按安抚"
+      },
+      {
+        "id": "feather",
+        "label": "羽毛",
+        "verb": "用羽毛轻挠了",
+        "description": "轻柔挠痒，触发怕痒微颤、眯眼躲闪与笑意"
+      },
+      {
+        "id": "wand",
+        "label": "逗猫棒",
+        "verb": "用逗猫棒晃着逗了",
+        "description": "好奇追看、眨眼歪头、想伸手抓与开心反应"
+      },
+      {
+        "id": "whip",
+        "label": "皮鞭",
+        "verb": "用小皮鞭轻抽了一下",
+        "description": "轻抽恶作剧，触发惊吓微颤、害羞脸红或鼓脸娇嗔"
+      }
+    ]
+  },
+  "quirks": {
+    "blush_param": {
+      "param_id": "key7",
+      "min": 0.0,
+      "max": 1.0,
+      "source": "cdi3"
+    },
+    "eye_ball_x_inverted": true,
+    "mouth_smile_conflict_targets": [
+      "EyeSmile",
+      "ParamMouthForm"
+    ],
+    "filtered_conflict_expressions": [
+      "竖食指关",
+      "竖食指开"
+    ],
+    "has_tap_motion": false,
+    "has_param_eye_smile": true,
+    "has_param_mouth_form": true,
+    "has_param_cheek": false,
+    "has_param_jaw_open": true,
+    "has_param_mouth_open_y": true
+  },
+  "diagnostics": [
+    "识别驱动类型: vts_avatar",
+    "参数总数: 509, 部位总数: 148, 有效表情: 21, 配对动作: 3",
+    "自动绑定脸红参数: key7 (来源: cdi3)",
+    "检测到 VTS EyeBallX 输出区间反向，前端将自动归一化视线方向",
+    "检测到 VTS MouthSmile 同时映射到 EyeSmile, ParamMouthForm，前端将解耦眼笑与嘴角避免互相覆盖",
+    "已自动屏蔽与配对动画冲突的静态表情: 竖食指关, 竖食指开",
+    "model3.json 无 Tap 动作组，前端将跳过无效 playMotionGroup('Tap') 调用"
+  ]
+}

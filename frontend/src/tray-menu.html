@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>哈基米小本本</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: transparent;
+      font-family: var(--pet-font, "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif);
+      color: var(--pet-text-color, #2e1852);
+    }
+    .tray-wrap {
+      width: 100%; height: 100%;
+      padding: 8px 10px 10px 8px;
+      display: flex; align-items: flex-start; justify-content: center;
+    }
+    .comic-menu {
+      width: 100%; max-height: 100%;
+      background: linear-gradient(162deg, #fffbfe 0%, #faf0ff 56%, #ffeef8 100%);
+      border: 2.5px solid #3d2466;
+      border-radius: 20px 22px 19px 21px / 21px 19px 22px 20px;
+      box-shadow: 3.5px 4px 0 rgba(61, 36, 102, 0.92), inset 0 1px 0 #ffffff;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .menu-scroll {
+      flex: 1; min-height: 0;
+      overflow-y: auto; padding: 10px 11px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    /* Zone 1: Hero 顶部当前角色名片 */
+    .hero-card {
+      flex-shrink: 0;
+      padding: 8px 10px; border-radius: 14px;
+      border: 2px solid #3d2466; background: #ffffff;
+      box-shadow: 2px 2.4px 0 rgba(61, 36, 102, 0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .hero-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hero-avatar {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1.8px solid #3d2466;
+      background: linear-gradient(135deg, #fce7f3, #e9d5ff);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .hero-avatar svg { width: 16px; height: 16px; }
+    .hero-info { display: flex; flex-direction: column; min-width: 0; }
+    .hero-name {
+      font-size: 13px; font-weight: 700; color: var(--pet-text-color, #2e1852);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hero-sub { display: flex; align-items: center; gap: 5px; font-size: 10.2px; color: #6b4e94; }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 999px; background: #10b981;
+      border: 1px solid #065f46; display: inline-block; flex-shrink: 0;
+    }
+    .status-dot.offline { background: #9ca3af; border-color: #4b5563; }
+    .mini-pill-btn {
+      height: 22px; padding: 0 8px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #faf5ff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer;
+      box-shadow: 1.2px 1.4px 0 rgba(61, 36, 102, 0.65); flex-shrink: 0;
+    }
+    .mini-pill-btn:hover { background: #f3e8ff; }
+
+    /* Zone 2: 2x2 四大核心功能磁贴 */
+    .hub-grid {
+      flex-shrink: 0;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px;
+    }
+    .hub-tile {
+      min-width: 0; overflow: hidden;
+      padding: 8px 8px; border-radius: 13px;
+      border: 1.9px solid #3d2466; background: #ffffff;
+      color: var(--pet-text-color, #2e1852);
+      font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; gap: 7px; text-align: left;
+      box-shadow: 2px 2.2px 0 rgba(61, 36, 102, 0.30);
+      transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.12s ease;
+    }
+    .hub-tile:hover {
+      background: linear-gradient(135deg, #faf0ff 0%, #fff0f7 100%);
+      transform: translateY(-1px);
+      box-shadow: 2.4px 3px 0 rgba(147, 51, 234, 0.52);
+    }
+    .hub-tile:active { transform: translateY(1px); box-shadow: none; }
+    .hub-icon {
+      width: 26px; height: 26px; border-radius: 9px;
+      border: 1.5px solid #3d2466; background: #f5ebff;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .hub-icon.pink { background: #fce7f3; }
+    .hub-icon.blue { background: #e0f2fe; }
+    .hub-icon.lav { background: #ede9fe; }
+    .hub-icon svg { width: 15px; height: 15px; }
+    .hub-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .hub-title { font-size: 11.6px; font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hub-desc { font-size: 9.6px; color: #7c649c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 分组卡片 */
+    .card-box {
+      flex-shrink: 0;
+      padding: 8px 9px; border-radius: 13px;
+      border: 1.8px solid rgba(61, 36, 102, 0.85); background: rgba(255, 255, 255, 0.88);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sec-label { font-size: 11px; font-weight: 700; color: #5b3496; }
+    .sec-val { font-size: 11px; font-weight: 700; color: #9333ea; }
+
+    .chip-row { display: flex; gap: 5px; }
+    .chip-btn {
+      flex: 1; height: 25px; border-radius: 999px; border: 1.5px solid rgba(61, 36, 102, 0.42);
+      background: #f8f5fc; color: #5b4578;
+      font-family: inherit; font-size: 10.8px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    .chip-btn:hover { background: #f1e6ff; border-color: #3d2466; color: #2e1852; }
+    .chip-btn:active { transform: scale(0.94); }
+    .chip-btn.active {
+      border-color: #3d2466;
+      background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); color: #ffffff;
+      font-weight: 700;
+      box-shadow: 1.6px 1.8px 0 rgba(61, 36, 102, 0.85), 0 2px 6px rgba(124, 58, 237, 0.28);
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .chip-btn.active::before {
+      content: "";
+      width: 5.5px; height: 5.5px; border-radius: 50%;
+      background: #bef264;
+      box-shadow: 0 0 0 1.2px rgba(61, 36, 102, 0.45);
+      flex-shrink: 0;
+    }
+
+    /* 外观/换装/部位开关：双重视觉编码（高对比底色 + 状态指示灯/勾选图标 + 立体投影 + 按压回弹） */
+    .expr-toggle-btn {
+      width: 100%; height: 27px; padding: 0 8px 0 7px; border-radius: 10px;
+      border: 1.5px dashed rgba(61, 36, 102, 0.36);
+      background: #f6f3fb; color: #5b4578;
+      font-family: inherit; font-size: 10.4px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; gap: 5px; text-align: left;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    .expr-toggle-btn:hover { background: #efe5ff; border-style: solid; border-color: #5b3496; color: #2e1852; }
+    .expr-toggle-btn:active { transform: scale(0.94); }
+    .expr-toggle-btn .expr-ind {
+      width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid rgba(91, 52, 150, 0.45); background: #ffffff;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: all 0.16s ease;
+    }
+    .expr-toggle-btn .expr-ind svg { width: 8px; height: 8px; opacity: 0; transform: scale(0.5); transition: all 0.15s ease; }
+    .expr-toggle-btn .expr-name {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .expr-toggle-btn .expr-tag {
+      font-size: 9px; font-weight: 700; opacity: 0.55; flex-shrink: 0;
+    }
+    .expr-toggle-btn.active {
+      border-style: solid; border-color: #3d2466;
+      background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+      color: #ffffff; font-weight: 700;
+      box-shadow: 2px 2px 0 rgba(61, 36, 102, 0.85), 0 2px 8px rgba(124, 58, 237, 0.32);
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+    .expr-toggle-btn.active .expr-ind {
+      border-color: #ffffff; background: #a3e635;
+      box-shadow: 0 0 6px rgba(163, 230, 53, 0.75);
+    }
+    .expr-toggle-btn.active .expr-ind svg { opacity: 1; transform: scale(1); }
+    .expr-toggle-btn.active .expr-tag { opacity: 0.95; color: #fef08a; }
+
+    .comic-select {
+      width: 100%; height: 26px; padding: 0 8px; border-radius: 9px;
+      border: 1.6px solid #3d2466; background: #ffffff;
+      color: var(--pet-text-color, #2e1852); font-family: inherit; font-size: 11px; outline: none; cursor: pointer;
+    }
+    .comic-slider {
+      width: 100%; accent-color: #9333ea; cursor: pointer; height: 5px;
+    }
+
+    /* 开关（双重视觉编码：高对比轨道 + 内部开/关文字提示 + 弹性滑块 + 按压回弹） */
+    .switch-track {
+      width: 42px; height: 20px; border-radius: 999px; border: 1.6px solid #3d2466;
+      background: #e5dff0; position: relative; cursor: pointer;
+      transition: background 0.18s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+    .switch-track:active { transform: scale(0.93); }
+    .switch-track::before {
+      content: "关";
+      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+      font-size: 9px; font-weight: 800; color: #6b568a; pointer-events: none;
+    }
+    .switch-track.on {
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      box-shadow: 1.2px 1.5px 0 rgba(61, 36, 102, 0.78);
+    }
+    .switch-track.on::before {
+      content: "开"; left: 6px; right: auto; color: #ffffff;
+    }
+    .switch-thumb {
+      position: absolute; top: 1.5px; left: 2px; width: 14px; height: 14px;
+      border-radius: 999px; background: #ffffff; border: 1.4px solid #3d2466;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .switch-track.on .switch-thumb { transform: translateX(21px); }
+
+    /* 折叠抽屉（低频设置：字体 / 皮肤） */
+    .drawer {
+      flex-shrink: 0;
+      border-radius: 13px; border: 1.8px solid rgba(61, 36, 102, 0.85);
+      background: rgba(255, 255, 255, 0.88); overflow: hidden;
+    }
+    .drawer-head {
+      width: 100%; padding: 7px 10px; border: none; background: transparent;
+      color: var(--pet-text-color, #2e1852); font-family: inherit; font-size: 11.4px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+    }
+    .drawer-head:hover { background: #faf5ff; }
+    .drawer-head-left { display: flex; align-items: center; gap: 6px; }
+    .drawer-head-left svg, .drawer-chev { width: 13px; height: 13px; transition: transform 0.16s ease; }
+    .drawer.open .drawer-chev { transform: rotate(180deg); }
+    .drawer-body {
+      display: none; padding: 2px 9px 9px;
+      border-top: 1.2px dashed rgba(124, 58, 237, 0.22);
+      flex-direction: column; gap: 6px;
+    }
+    .drawer.open .drawer-body { display: flex; }
+
+    .url-row { display: flex; gap: 4px; }
+    .url-input {
+      flex: 1; min-width: 0; height: 24px; padding: 0 7px; border-radius: 8px;
+      border: 1.5px solid #3d2466; background: #fdfaff;
+      font-family: inherit; font-size: 10.5px; color: var(--pet-text-color, #2e1852);
+      outline: none; user-select: text;
+    }
+    .skin-pill {
+      width: 100%; padding: 5px 9px; border-radius: 9px; border: 1.5px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .skin-pill:hover { background: #f5ebff; }
+    .skin-pill.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      -webkit-text-stroke: 0px transparent !important; text-shadow: 0 1px 1px rgba(45, 16, 84, 0.45) !important;
+    }
+
+    /* Zone 4: 底部精简操作条 */
+    .footer-bar {
+      display: flex; gap: 5px; padding: 7px 11px 9px;
+      border-top: 1.5px dashed rgba(124, 58, 237, 0.25);
+      background: rgba(255, 255, 255, 0.72); flex-shrink: 0;
+    }
+    .foot-btn {
+      flex: 1; height: 27px; border-radius: 999px; border: 1.7px solid #3d2466;
+      background: #ffffff; color: var(--pet-text-color, #2e1852);
+      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      box-shadow: 1.3px 1.6px 0 rgba(61, 36, 102, 0.72);
+    }
+    .foot-btn:hover { background: #f5ebff; }
+    .foot-btn.danger:hover { background: #ffe4e6; color: #be123c; }
+  </style>
+</head>
+<body>
+  <div class="tray-wrap">
+    <div id="tray-menu" class="comic-menu">
+      <div class="menu-scroll">
+        <!-- Zone 1: 当前角色名片 -->
+        <div class="hero-card">
+          <div class="hero-left">
+            <div class="hero-avatar">
+              <svg viewBox="0 0 20 20" fill="none">
+                <path d="M10 1.8 C11 6.6 13.4 9 18.2 10 C13.4 11 11 13.4 10 18.2 C9 13.4 6.6 11 1.8 10 C6.6 9 9 6.6 10 1.8 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="hero-info">
+              <div id="hero-name" class="hero-name">哈基米</div>
+              <div class="hero-sub">
+                <span id="status-dot" class="status-dot"></span>
+                <span id="status-text">AGY 已连上</span>
+              </div>
+            </div>
+          </div>
+          <button id="btn-new-session" class="mini-pill-btn">新话题</button>
+        </div>
+
+        <!-- Zone 2: 六大核心工作台（上排陪伴 / 下排效率） -->
+        <div class="hub-grid">
+          <button id="btn-open-journal" class="hub-tile">
+            <span class="hub-icon pink">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="3.5" width="14" height="17" rx="3" fill="#fce7f3" stroke="#3d2466" stroke-width="2"/>
+                <path d="M8.5 8.5 H15.5 M8.5 12.2 H15.5 M8.5 15.8 H13" stroke="#9d174d" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">她的手账</span>
+              <span class="hub-desc">待办/日记/成长</span>
+            </span>
+          </button>
+
+          <button id="btn-open-memory" class="hub-tile">
+            <span class="hub-icon lav">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="3" width="14" height="18" rx="3" fill="#f3e8ff" stroke="#3d2466" stroke-width="2"/>
+                <path d="M12 14.8 C10.3 13.4 9 12.2 9 10.8 C9 9.7 9.8 9 10.8 9 C11.4 9 11.8 9.3 12 9.7 C12.2 9.3 12.6 9 13.2 9 C14.2 9 15 9.7 15 10.8 C15 12.2 13.7 13.4 12 14.8 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">独立记忆本</span>
+              <span class="hub-desc">全局/专属记忆</span>
+            </span>
+          </button>
+
+          <button id="btn-open-studio" class="hub-tile">
+            <span class="hub-icon pink">
+              <svg viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="8.5" r="4" fill="#f9a8d4" stroke="#3d2466" stroke-width="2"/>
+                <path d="M5 19.5 C5.6 15.8 8.3 14 12 14 C15.7 14 18.4 15.8 19 19.5" fill="#e9d5ff" stroke="#3d2466" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">角色管理</span>
+              <span class="hub-desc">切换/项目/主脑/技能</span>
+            </span>
+          </button>
+
+          <button id="btn-open-tasks" class="hub-tile">
+            <span class="hub-icon blue">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="4.5" y="4" width="15" height="16" rx="3" fill="#ecfdf5" stroke="#3d2466" stroke-width="2"/>
+                <path d="M8.5 9.8 L10.6 11.8 L15.5 7.5" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8.5 15.5 H15.5" stroke="#3d2466" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">任务笔记</span>
+              <span class="hub-desc">常驻任务/可开关</span>
+            </span>
+          </button>
+
+          <button id="btn-open-prompts" class="hub-tile">
+            <span class="hub-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="5" y="5" width="14" height="16" rx="3" fill="#fdf4ff" stroke="#3d2466" stroke-width="2"/>
+                <path d="M9 3.5 H15 V6.2 H9 Z" fill="#f9a8d4" stroke="#3d2466" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M8.5 11.2 H15.5 M8.5 15 H13.5" stroke="#3d2466" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">快捷提示词</span>
+              <span class="hub-desc">多选按序复制</span>
+            </span>
+          </button>
+
+          <button id="btn-open-monitor" class="hub-tile">
+            <span class="hub-icon blue">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="3.5" y="4.5" width="17" height="14" rx="3" fill="#e0f2fe" stroke="#3d2466" stroke-width="2"/>
+                <path d="M6.5 13.5 L9.8 10.2 L12.5 12.6 L16.8 8.2" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="hub-text">
+              <span class="hub-title">监控 &amp; 账本</span>
+              <span class="hub-desc">Token/记录/日志</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Zone 3A: 大脑权限与模型（高频 1 级直达） -->
+        <div class="card-box">
+          <div class="row-between">
+            <span class="sec-label">权限与模型</span>
+          </div>
+          <div class="chip-row">
+            <button class="chip-btn perm-chip" data-perm="companion">纯陪伴</button>
+            <button class="chip-btn perm-chip" data-perm="readonly">只读助手</button>
+            <button class="chip-btn perm-chip" data-perm="full">完全体</button>
+          </div>
+          <select id="brain-model-select" class="comic-select">
+            <option value="auto">模型：跟随 AGY（自动）</option>
+          </select>
+        </div>
+
+        <!-- Zone 3B: 桌面与防打扰（高频 3 开关） -->
+        <div class="card-box">
+          <div class="row-between">
+            <span class="sec-label">始终置顶显示</span>
+            <div id="ctx-top-switch" class="switch-track on"><div class="switch-thumb"></div></div>
+          </div>
+          <div class="row-between">
+            <span class="sec-label" title="开启后静默收起所有手账主动提醒与头顶轻气泡，不打断当前工作">手账一键勿扰</span>
+            <div id="ctx-journal-dnd-switch" class="switch-track"><div class="switch-thumb"></div></div>
+          </div>
+          <div class="row-between">
+            <span class="sec-label">AGY 后台任务提醒</span>
+            <div id="ctx-notify-switch" class="switch-track on"><div class="switch-thumb"></div></div>
+          </div>
+        </div>
+
+        <!-- Zone 3C: 人物大小（高频 1 级滑块） -->
+        <div class="card-box">
+          <div class="row-between">
+            <span class="sec-label">人物大小</span>
+            <span id="ctx-scale-value" class="sec-val">100%</span>
+          </div>
+          <input id="ctx-scale-slider" class="comic-slider" type="range" min="50" max="150" step="5" value="100" />
+          <div class="chip-row">
+            <button class="chip-btn preset-chip" data-scale="0.7">小 70%</button>
+            <button class="chip-btn preset-chip" data-scale="1">标准 100%</button>
+            <button class="chip-btn preset-chip" data-scale="1.35">大 135%</button>
+          </div>
+        </div>
+
+        <!-- Zone 3D: 折叠抽屉 — 互动与神态 -->
+        <div id="drawer-interact" class="drawer">
+          <button type="button" class="drawer-head" data-drawer="drawer-interact">
+            <span class="drawer-head-left">
+              <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.8" fill="#fdf4ff" stroke="#3d2466" stroke-width="1.6"/><circle cx="7.6" cy="8.8" r="1.1" fill="#3d2466"/><circle cx="12.4" cy="8.8" r="1.1" fill="#3d2466"/><path d="M7.4 12.2 C8.6 13.5 11.4 13.5 12.6 12.2" stroke="#7c3aed" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span>互动与神态</span>
+            </span>
+            <svg class="drawer-chev" viewBox="0 0 18 18" fill="none"><path d="M5 7 L9 11 L13 7" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="drawer-body">
+            <div class="row-between"><span class="sec-label">视线与虚拟面捕</span></div>
+            <div class="chip-row">
+              <button class="chip-btn gaze-chip" data-gaze="smart" title="动鼠标看一眼，停住后自然游移呼吸">灵动</button>
+              <button class="chip-btn gaze-chip" data-gaze="follow" title="全程专注跟随鼠标">跟随</button>
+              <button class="chip-btn gaze-chip" data-gaze="free" title="关闭鼠标跟随，纯真人自由待机">自由</button>
+            </div>
+            <div class="row-between" style="padding-top:3px;"><span class="sec-label">待机小表情</span></div>
+            <div class="chip-row">
+              <button class="chip-btn idle-expr-chip" data-idle-expr="off" title="待机时保持平静默认脸">关闭</button>
+              <button class="chip-btn idle-expr-chip" data-idle-expr="calm" title="每隔 20~40 秒自然浮现一次微表情或小动作">安静</button>
+              <button class="chip-btn idle-expr-chip" data-idle-expr="lively" title="每隔 10~20 秒丰富轮换微表情与小动作">活泼</button>
+            </div>
+            <div class="row-between" style="padding-top:3px;">
+              <span class="sec-label" title="开启后摸一摸/戳一戳会同步告知 AI（连戳自动合并防刷屏）；关闭则仅做 0 Token 即时动态反应">摸一摸通知 AI</span>
+              <div id="ctx-touch-ai-switch" class="switch-track on"><div class="switch-thumb"></div></div>
+            </div>
+            <div class="row-between" style="padding-top:2px; gap:6px;">
+              <span class="sec-label" title="连续点击时，两次点击间隔小于该值即算同一波连戳">连戳间隔 <b id="ctx-combo-gap-val" style="color:#6d28d9;">1.0s</b></span>
+              <button id="ctx-combo-test-btn" type="button" class="chip-btn" style="flex:0 0 auto; padding:2px 9px; font-size:11px;" title="按你平时的节奏连续点 4 下，自动校准专属连戳间隔">测手速</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zone 3E: 低频折叠抽屉（皮肤包） -->
+        <div id="drawer-skin" class="drawer">
+          <button type="button" class="drawer-head" data-drawer="drawer-skin">
+            <span class="drawer-head-left">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M6.5 4.2 L10 6.2 L13.5 4.2 L16.5 6.8 L14.6 10 L14.6 16 H5.4 V10 L3.5 6.8 Z" fill="#f3e8ff" stroke="#3d2466" stroke-width="1.7" stroke-linejoin="round"/></svg>
+              <span>皮肤包</span>
+            </span>
+            <svg class="drawer-chev" viewBox="0 0 18 18" fill="none"><path d="M5 7 L9 11 L13 7" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="drawer-body">
+            <button id="btn-import-skin" class="skin-pill" style="justify-content:center;background:#faf5ff;font-weight:700;">
+              + 导入 Live2D / BongoCat 模型 (.zip)
+            </button>
+            <div id="ctx-skin-list" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+        </div>
+
+        <!-- Zone 3F: 模型表情与换装开关（仅当 Live2D 模型含表情时显示） -->
+        <div id="drawer-expr" class="drawer" style="display:none;">
+          <button type="button" class="drawer-head" data-drawer="drawer-expr">
+            <span class="drawer-head-left">
+              <svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="6.8" fill="#fce7f3" stroke="#3d2466" stroke-width="1.6"/><circle cx="7.8" cy="8.8" r="1" fill="#3d2466"/><circle cx="12.2" cy="8.8" r="1" fill="#3d2466"/><path d="M7.5 12.2 C8.5 13.5 11.5 13.5 12.5 12.2" stroke="#3d2466" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <span id="expr-drawer-title">外观与换装开关</span>
+            </span>
+            <svg class="drawer-chev" viewBox="0 0 18 18" fill="none"><path d="M5 7 L9 11 L13 7" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="drawer-body">
+            <button id="btn-reset-expr" class="skin-pill" style="justify-content:center;">一键重置外观/换装</button>
+            <div id="ctx-expr-list" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;"></div>
+          </div>
+        </div>
+
+        <!-- Zone 3G: 低频折叠抽屉（字体与清晰度） -->
+        <div id="drawer-font" class="drawer">
+          <button type="button" class="drawer-head" data-drawer="drawer-font">
+            <span class="drawer-head-left">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M4.5 15.5 L10 4 L15.5 15.5 M6.6 11.8 H13.4" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>字体与清晰度</span>
+            </span>
+            <svg class="drawer-chev" viewBox="0 0 18 18" fill="none"><path d="M5 7 L9 11 L13 7" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="drawer-body">
+            <select id="font-select" class="comic-select"></select>
+            <div class="row-between">
+              <span class="sec-label">文字清晰度</span>
+              <span id="font-sharp-value" class="sec-val">45%</span>
+            </div>
+            <input id="font-sharp-slider" class="comic-slider" type="range" min="0" max="100" step="1" value="45" />
+            <div class="url-row">
+              <input id="font-url-input" class="url-input" type="text" placeholder="粘贴字体网链或 @import..." />
+              <button id="btn-apply-url" class="mini-pill-btn">保存</button>
+            </div>
+            <button id="btn-pick-font" class="skin-pill" style="justify-content:center;">导入本地字体文件 (.ttf/.otf/.woff2)</button>
+          </div>
+        </div>
+
+        <!-- Zone 3H: 全局设置中心直达入口 -->
+        <div class="drawer">
+          <button id="btn-open-input-settings" type="button" class="drawer-head">
+            <span class="drawer-head-left">
+              <svg viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="3" fill="#f9a8d4" stroke="#3d2466" stroke-width="1.7"/>
+                <path d="M10 3.2 V5.1 M10 14.9 V16.8 M3.2 10 H5.1 M14.9 10 H16.8 M5.2 5.2 L6.6 6.6 M13.4 13.4 L14.8 14.8 M14.8 5.2 L13.4 6.6 M6.6 13.4 L5.2 14.8" stroke="#7c3aed" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+              <span>全局设置中心</span>
+            </span>
+            <svg class="drawer-chev" style="transform:rotate(-90deg);" viewBox="0 0 18 18" fill="none"><path d="M5 7 L9 11 L13 7" stroke="#3d2466" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zone 4: 底部快捷操作栏 -->
+      <div class="footer-bar">
+        <button id="ctx-toggle-chat" class="foot-btn">聊聊天</button>
+        <button id="ctx-reset-pos" class="foot-btn">重置位置</button>
+        <button id="ctx-quit" class="foot-btn danger">退出</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const heroNameEl = document.getElementById("hero-name");
+    const statusDotEl = document.getElementById("status-dot");
+    const statusTextEl = document.getElementById("status-text");
+    const btnNewSession = document.getElementById("btn-new-session");
+    const brainModelSelect = document.getElementById("brain-model-select");
+    const scaleSlider = document.getElementById("ctx-scale-slider");
+    const scaleValue = document.getElementById("ctx-scale-value");
+    const topSwitch = document.getElementById("ctx-top-switch");
+    const touchAiSwitch = document.getElementById("ctx-touch-ai-switch");
+    const comboGapValEl = document.getElementById("ctx-combo-gap-val");
+    const comboTestBtn = document.getElementById("ctx-combo-test-btn");
+    const notifySwitch = document.getElementById("ctx-notify-switch");
+    const journalDndSwitch = document.getElementById("ctx-journal-dnd-switch");
+    const btnImportSkin = document.getElementById("btn-import-skin");
+    const skinListEl = document.getElementById("ctx-skin-list");
+    const exprDrawerEl = document.getElementById("drawer-expr");
+    const exprDrawerTitleEl = document.getElementById("expr-drawer-title");
+    const exprListEl = document.getElementById("ctx-expr-list");
+    const btnResetExpr = document.getElementById("btn-reset-expr");
+    const fontSelect = document.getElementById("font-select");
+    const sharpSlider = document.getElementById("font-sharp-slider");
+    const sharpValue = document.getElementById("font-sharp-value");
+    const fontUrlInput = document.getElementById("font-url-input");
+    const btnApplyUrl = document.getElementById("btn-apply-url");
+    const btnPickFont = document.getElementById("btn-pick-font");
+
+    let state = {
+      mode: "full",
+      skinId: "hajimi-official",
+      scale: 1.0,
+      alwaysOnTop: true,
+      agyTaskNotify: true,
+      skins: [],
+      font: {},
+      brain: { permissionMode: "full", modelTier: "auto" },
+      agyOnline: true,
+      activeCharacterName: "哈基米",
+      activePersonaName: "哈基米",
+      personaOverridden: false,
+    };
+
+    let agyModels = [];
+
+    function renderAgyModelSelect(selectedId) {
+      const target = selectedId || "auto";
+      brainModelSelect.innerHTML = "";
+      const optAuto = document.createElement("option");
+      optAuto.value = "auto";
+      optAuto.textContent = "模型：跟随 AGY（自动）";
+      brainModelSelect.appendChild(optAuto);
+
+      agyModels.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        if (m.unlocked) {
+          const pct = typeof m.quota_pct === "number" ? ` · ${m.quota_pct}%` : "";
+          opt.textContent = `${m.label}${pct}`;
+        } else {
+          opt.textContent = `${m.label}（未解锁）`;
+          opt.disabled = true;
+        }
+        brainModelSelect.appendChild(opt);
+      });
+
+      const hasOpt = Array.from(brainModelSelect.options).some((o) => o.value === target && !o.disabled);
+      brainModelSelect.value = hasOpt ? target : "auto";
+    }
+
+    async function refreshAgyModels() {
+      try {
+        const r = await fetch("http://127.0.0.1:8765/api/agy/models");
+        const data = await r.json();
+        if (data && Array.isArray(data.models)) {
+          agyModels = data.models;
+          renderAgyModelSelect((state.brain && state.brain.modelTier) || "auto");
+        }
+      } catch (_) {}
+    }
+
+    const CHECK_SVG = '<svg style="width:12px;height:12px;flex-shrink:0;" viewBox="0 0 18 18" fill="none"><path d="M3.8 9.2 L7.4 12.8 L14.4 5.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    function render() {
+      const who = state.activeCharacterName || "哈基米";
+      const hot = state.personaOverridden && state.activePersonaName ? `（切${state.activePersonaName}）` : "";
+      heroNameEl.textContent = `${who}${hot}`;
+
+      const online = state.agyOnline !== false;
+      statusDotEl.classList.toggle("offline", !online);
+      statusTextEl.textContent = online ? "AGY 已连上" : "AGY 未启动";
+
+      const brain = state.brain || { permissionMode: "full", modelTier: "auto" };
+      document.querySelectorAll(".perm-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.perm === (brain.permissionMode || "full"));
+      });
+      renderAgyModelSelect(brain.modelTier || "auto");
+
+      const pct = Math.round((state.scale || 1) * 100);
+      scaleValue.textContent = `${pct}%`;
+      scaleSlider.value = String(pct);
+      document.querySelectorAll(".preset-chip").forEach((b) => {
+        b.classList.toggle("active", Math.abs(Number(b.dataset.scale) - state.scale) < 0.03);
+      });
+      const gazeMode = ["smart", "follow", "free"].includes(state.gazeMode) ? state.gazeMode : "smart";
+      document.querySelectorAll(".gaze-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.gaze === gazeMode);
+      });
+      const idleExprMode = ["off", "calm", "lively"].includes(state.idleExprMode) ? state.idleExprMode : "calm";
+      document.querySelectorAll(".idle-expr-chip").forEach((b) => {
+        b.classList.toggle("active", b.dataset.idleExpr === idleExprMode);
+      });
+      topSwitch.classList.toggle("on", Boolean(state.alwaysOnTop));
+      if (touchAiSwitch) touchAiSwitch.classList.toggle("on", state.touchNotifyAI !== false);
+      if (journalDndSwitch) journalDndSwitch.classList.toggle("on", Boolean(state.journalDnd));
+      if (comboGapValEl) {
+        const gapMs = typeof state.touchComboGapMs === "number" ? state.touchComboGapMs : 1000;
+        comboGapValEl.textContent = `${(gapMs / 1000).toFixed(2).replace(/0$/, "")}s`;
+      }
+      if (notifySwitch) notifySwitch.classList.toggle("on", state.agyTaskNotify !== false);
+
+      if (state.font) {
+        const builtins = window.HAJIMI_BUILTIN_FONTS || {};
+        const saved = Array.isArray(state.font.savedFonts) ? state.font.savedFonts : [];
+        const activeId = state.font.activeId || "yozai";
+        fontSelect.innerHTML = "";
+        Object.keys(builtins).forEach((id) => {
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = builtins[id].label;
+          fontSelect.appendChild(opt);
+        });
+        saved.forEach((item) => {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          const tag = item.type === "local" ? "本地" : "网链";
+          opt.textContent = `${item.label}（${tag}）`;
+          fontSelect.appendChild(opt);
+        });
+        fontSelect.value = activeId;
+        const sharp = typeof state.font.sharpness === "number" ? state.font.sharpness : 45;
+        sharpValue.textContent = `${sharp}%`;
+        sharpSlider.value = String(sharp);
+        window.applyHajimiFont(state.font);
+      }
+
+      skinListEl.innerHTML = "";
+      (state.skins || []).forEach((s) => {
+        const btn = document.createElement("button");
+        btn.className = `skin-pill${s.id === state.skinId ? " active" : ""}`;
+        btn.innerHTML = `<span>${s.name || s.id}</span><span style="display:inline-flex;align-items:center;">${s.id === state.skinId ? CHECK_SVG : ""}</span>`;
+        btn.addEventListener("click", () => {
+          window.hajimiAPI.switchSkin(s.id);
+          window.hajimiAPI.closeTrayMenu();
+        });
+        skinListEl.appendChild(btn);
+      });
+
+      const exprs = Array.isArray(state.modelExpressions) ? state.modelExpressions : [];
+      if (exprDrawerEl && exprListEl) {
+        if (exprs.length === 0) {
+          exprDrawerEl.style.display = "none";
+        } else {
+          exprDrawerEl.style.display = "";
+          const activeCount = exprs.filter((ex) => ex.active).length;
+          if (exprDrawerTitleEl) {
+            exprDrawerTitleEl.textContent = activeCount > 0
+              ? `外观与换装开关 · 已开 ${activeCount}/${exprs.length}`
+              : `外观与换装开关 (${exprs.length})`;
+          }
+          exprListEl.innerHTML = "";
+          exprs.forEach((ex) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = `expr-toggle-btn${ex.active ? " active" : ""}`;
+            b.setAttribute("aria-pressed", ex.active ? "true" : "false");
+            b.title = `${ex.name}（当前：${ex.active ? "已开启" : "未开启"}，点击切换）`;
+            b.innerHTML = `
+              <span class="expr-ind"><svg viewBox="0 0 12 12" fill="none"><path d="M2.2 6.2 L4.8 8.8 L9.8 3.4" stroke="#3d2466" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="expr-name"></span>
+              <span class="expr-tag">${ex.active ? "开" : "关"}</span>
+            `;
+            b.querySelector(".expr-name").textContent = ex.name;
+            b.addEventListener("click", () => {
+              window.hajimiAPI.toggleModelExpression(ex.idx);
+            });
+            exprListEl.appendChild(b);
+          });
+        }
+      }
+    }
+
+    document.querySelectorAll(".drawer-head").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-drawer");
+        if (!id) return;
+        const drawerEl = document.getElementById(id);
+        if (!drawerEl) return;
+        const isOpen = drawerEl.classList.toggle("open");
+        if (isOpen) {
+          requestAnimationFrame(() => {
+            drawerEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+        }
+      });
+    });
+
+    document.getElementById("btn-open-studio").addEventListener("click", () => {
+      window.hajimiAPI.toggleStudioWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("btn-open-memory").addEventListener("click", () => {
+      window.hajimiAPI.toggleMemoryWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("btn-open-tasks").addEventListener("click", () => {
+      window.hajimiAPI.toggleTasksWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("btn-open-journal").addEventListener("click", () => {
+      window.hajimiAPI.toggleJournalWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("btn-open-monitor").addEventListener("click", () => {
+      window.hajimiAPI.toggleMonitorWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+    const btnOpenInputSettings = document.getElementById("btn-open-input-settings");
+    if (btnOpenInputSettings) {
+      btnOpenInputSettings.addEventListener("click", () => {
+        if (window.hajimiAPI && window.hajimiAPI.toggleInputSettingsWindow) {
+          window.hajimiAPI.toggleInputSettingsWindow(true);
+        }
+        window.hajimiAPI.closeTrayMenu();
+      });
+    }
+    document.getElementById("btn-open-prompts").addEventListener("click", () => {
+      window.hajimiAPI.togglePromptsWindow(true);
+      window.hajimiAPI.closeTrayMenu();
+    });
+
+    document.querySelectorAll(".perm-chip").forEach((b) => {
+      b.addEventListener("click", () => window.hajimiAPI.setBrainConfig({ permissionMode: b.dataset.perm }));
+    });
+    brainModelSelect.addEventListener("change", () => {
+      const val = brainModelSelect.value;
+      const found = agyModels.find((m) => m.id === val);
+      const lbl = val === "auto" ? "跟随 AGY" : (found ? found.label : val);
+      window.hajimiAPI.setBrainConfig({ modelTier: val, modelLabel: lbl });
+    });
+    btnNewSession.addEventListener("click", async () => {
+      btnNewSession.textContent = "已重置";
+      await window.hajimiAPI.newBrainSession();
+      setTimeout(() => { btnNewSession.textContent = "新话题"; }, 1200);
+    });
+
+    scaleSlider.addEventListener("input", () => {
+      scaleValue.textContent = `${scaleSlider.value}%`;
+      window.hajimiAPI.previewScale(Number(scaleSlider.value) / 100);
+    });
+    scaleSlider.addEventListener("change", () => {
+      window.hajimiAPI.setScale(Number(scaleSlider.value) / 100);
+    });
+    document.querySelectorAll(".preset-chip").forEach((b) => {
+      b.addEventListener("click", () => window.hajimiAPI.setScale(Number(b.dataset.scale)));
+    });
+    document.querySelectorAll(".gaze-chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        const mode = b.dataset.gaze;
+        if (!mode) return;
+        document.querySelectorAll(".gaze-chip").forEach((el) => el.classList.toggle("active", el === b));
+        if (window.hajimiAPI && window.hajimiAPI.setGazeMode) {
+          window.hajimiAPI.setGazeMode(mode);
+        }
+      });
+    });
+    document.querySelectorAll(".idle-expr-chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        const mode = b.dataset.idleExpr;
+        if (!mode) return;
+        document.querySelectorAll(".idle-expr-chip").forEach((el) => el.classList.toggle("active", el === b));
+        if (window.hajimiAPI && window.hajimiAPI.setIdleExprMode) {
+          window.hajimiAPI.setIdleExprMode(mode);
+        }
+      });
+    });
+    topSwitch.addEventListener("click", () => {
+      window.hajimiAPI.setAlwaysOnTop(!state.alwaysOnTop);
+    });
+    if (touchAiSwitch) {
+      touchAiSwitch.addEventListener("click", () => {
+        const nextVal = !(state.touchNotifyAI !== false);
+        state.touchNotifyAI = nextVal;
+        touchAiSwitch.classList.toggle("on", nextVal);
+        if (window.hajimiAPI && window.hajimiAPI.setTouchNotifyAI) {
+          window.hajimiAPI.setTouchNotifyAI(nextVal);
+        }
+      });
+    }
+    async function refreshJournalDnd() {
+      try {
+        const r = await fetch("http://127.0.0.1:8765/api/memories/settings");
+        if (!r.ok) return;
+        const d = await r.json();
+        const s = d.settings || d;
+        state.journalDnd = Boolean(s && s.proactive_dnd);
+        if (journalDndSwitch) journalDndSwitch.classList.toggle("on", state.journalDnd);
+      } catch (_) {}
+    }
+
+    if (journalDndSwitch) {
+      journalDndSwitch.addEventListener("click", async () => {
+        const nextVal = !Boolean(state.journalDnd);
+        state.journalDnd = nextVal;
+        journalDndSwitch.classList.toggle("on", nextVal);
+        try {
+          const r = await fetch("http://127.0.0.1:8765/api/memories/settings", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ proactive_dnd: nextVal }),
+          });
+          if (!r.ok) throw new Error("save failed");
+        } catch (_) {
+          state.journalDnd = !nextVal;
+          journalDndSwitch.classList.toggle("on", !nextVal);
+        }
+      });
+    }
+    if (comboTestBtn) {
+      let comboTaps = [];
+      let comboResetTimer = null;
+      const resetComboTest = () => {
+        comboTaps = [];
+        comboTestBtn.classList.remove("active");
+        comboTestBtn.textContent = "测手速";
+      };
+      comboTestBtn.addEventListener("click", () => {
+        const now = performance.now();
+        if (comboResetTimer) clearTimeout(comboResetTimer);
+        if (comboTaps.length > 0 && now - comboTaps[comboTaps.length - 1] > 3000) {
+          comboTaps = [];
+        }
+        comboTaps.push(now);
+        comboTestBtn.classList.add("active");
+        if (comboTaps.length < 4) {
+          comboTestBtn.textContent = `再点 ${4 - comboTaps.length} 下`;
+          comboResetTimer = setTimeout(resetComboTest, 3200);
+          return;
+        }
+        // 根据 3 段间隔的平均值 × 1.65 作为个人最舒服的连戳判定空间（钳位 550~1800ms）
+        let sumGap = 0;
+        for (let i = 1; i < comboTaps.length; i++) sumGap += comboTaps[i] - comboTaps[i - 1];
+        const avgGap = sumGap / (comboTaps.length - 1);
+        const calibrated = Math.max(550, Math.min(1800, Math.round((avgGap * 1.65) / 50) * 50));
+        state.touchComboGapMs = calibrated;
+        if (comboGapValEl) comboGapValEl.textContent = `${(calibrated / 1000).toFixed(2).replace(/0$/, "")}s`;
+        if (window.hajimiAPI && window.hajimiAPI.setTouchComboGapMs) {
+          window.hajimiAPI.setTouchComboGapMs(calibrated);
+        }
+        comboTestBtn.textContent = `已定 ${(calibrated / 1000).toFixed(2).replace(/0$/, "")}s`;
+        comboTaps = [];
+        comboResetTimer = setTimeout(resetComboTest, 1800);
+      });
+    }
+    if (notifySwitch) {
+      notifySwitch.addEventListener("click", async () => {
+        const nextVal = !(state.agyTaskNotify !== false);
+        state.agyTaskNotify = nextVal;
+        notifySwitch.classList.toggle("on", nextVal);
+        try {
+          const r = await fetch("http://127.0.0.1:8765/api/sessions/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ agy_task_notify: nextVal }),
+          });
+          if (!r.ok) throw new Error("save failed");
+        } catch (_) {
+          state.agyTaskNotify = !nextVal;
+          notifySwitch.classList.toggle("on", !nextVal);
+        }
+      });
+    }
+    if (btnResetExpr) {
+      btnResetExpr.addEventListener("click", () => {
+        window.hajimiAPI.resetModelExpressions();
+      });
+    }
+
+    if (btnImportSkin) {
+      btnImportSkin.addEventListener("click", async () => {
+        const origText = btnImportSkin.textContent;
+        btnImportSkin.disabled = true;
+        btnImportSkin.textContent = "正在导入模型...";
+        try {
+          const res = await window.hajimiAPI.importSkinPack();
+          if (res && res.ok) {
+            btnImportSkin.textContent = "导入成功，已切换";
+            setTimeout(() => {
+              btnImportSkin.textContent = origText;
+              btnImportSkin.disabled = false;
+              window.hajimiAPI.closeTrayMenu();
+            }, 900);
+          } else if (res && res.canceled) {
+            btnImportSkin.textContent = origText;
+            btnImportSkin.disabled = false;
+          } else {
+            btnImportSkin.textContent = (res && res.error) ? res.error : "导入失败";
+            setTimeout(() => {
+              btnImportSkin.textContent = origText;
+              btnImportSkin.disabled = false;
+            }, 2600);
+          }
+        } catch (_e) {
+          btnImportSkin.textContent = "导入出错，请重试";
+          setTimeout(() => {
+            btnImportSkin.textContent = origText;
+            btnImportSkin.disabled = false;
+          }, 2200);
+        }
+      });
+    }
+
+    fontSelect.addEventListener("change", () => {
+      window.hajimiAPI.setFont({ activeId: fontSelect.value });
+    });
+    sharpSlider.addEventListener("input", () => {
+      const val = Number(sharpSlider.value);
+      sharpValue.textContent = `${val}%`;
+      window.hajimiAPI.setFont({ sharpness: val });
+    });
+    btnApplyUrl.addEventListener("click", async () => {
+      const raw = fontUrlInput.value.trim();
+      if (!raw) return;
+      btnApplyUrl.textContent = "解析中...";
+      const res = await window.hajimiAPI.saveUrlFont(raw);
+      if (res && res.ok) {
+        fontUrlInput.value = "";
+        btnApplyUrl.textContent = "已保存";
+        setTimeout(() => { btnApplyUrl.textContent = "保存"; }, 1200);
+      } else {
+        btnApplyUrl.textContent = "无效链接";
+        setTimeout(() => { btnApplyUrl.textContent = "保存"; }, 1500);
+      }
+    });
+    btnPickFont.addEventListener("click", async () => {
+      await window.hajimiAPI.pickLocalFont();
+    });
+
+    document.getElementById("ctx-toggle-chat").addEventListener("click", () => {
+      window.hajimiAPI.toggleChatWindow();
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("ctx-reset-pos").addEventListener("click", () => {
+      window.hajimiAPI.resetPosition();
+      window.hajimiAPI.closeTrayMenu();
+    });
+    document.getElementById("ctx-quit").addEventListener("click", () => {
+      window.hajimiAPI.quitApp();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") window.hajimiAPI.closeTrayMenu();
+    });
+
+    window.hajimiAPI.onTrayMenuState((next) => {
+      if (next) state = { ...state, ...next };
+      render();
+      refreshAgyModels();
+      refreshJournalDnd();
+    });
+    window.hajimiAPI.onSettingsUpdated((prefs) => {
+      if (prefs) state = { ...state, ...prefs };
+      render();
+    });
+    refreshAgyModels();
+    refreshJournalDnd();
+  </script>
+</body>
+</html>

@@ -1,0 +1,674 @@
+:root {
+  --glass-bg: rgba(26, 19, 52, 0.90);
+  --glass-bg-strong: rgba(22, 16, 46, 0.94);
+  --border-glow: rgba(204, 174, 255, 0.58);
+  --border-soft: rgba(167, 139, 250, 0.3);
+  --text-main: #f7f3ff;
+  --text-sub: #c4b5fd;
+  --accent-grad: linear-gradient(135deg, #8b5cf6 0%, #c084fc 52%, #f472b6 100%);
+  --star-grad: linear-gradient(135deg, #7dd3fc 0%, #c084fc 50%, #f9a8d4 100%);
+  --shadow-star: 0 10px 28px rgba(18, 10, 42, 0.48), 0 0 18px rgba(167, 139, 250, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+/* 星光漫画风定制小手光标（悬停可摸 + 按住抓取） */
+body.cursor-pet-hover,
+body.cursor-pet-hover #live2d-canvas,
+body.cursor-pet-hover .pet-media {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M12 4.5c1.3 0 2.3 1 2.3 2.3V13h.8V7.8c0-1.2 1-2.2 2.2-2.2s2.2 1 2.2 2.2v5.4h.8V9.5c0-1.1.9-2 2-2s2 .9 2 2v8.8c0 5-3.4 9.2-8.8 9.2-4.2 0-7.2-2.5-8.9-6.2l-2.6-5.2c-.6-1.2-.1-2.7 1.1-3.3 1.1-.5 2.4-.1 3 .9l1.9 3.1V6.8c0-1.3 1-2.3 2.3-2.3z' fill='%23fffef9' stroke='%232b1846' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M25.5 2.5l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z' fill='%23f472b6' stroke='%232b1846' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") 12 4, pointer !important;
+}
+
+body.cursor-pet-grab,
+body.cursor-pet-grab #live2d-canvas,
+body.cursor-pet-grab .pet-media {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M9.5 11.5c0-1.4 1.1-2.5 2.5-2.5 1.1 0 2 .7 2.4 1.7.4-.9 1.3-1.5 2.3-1.5 1.2 0 2.2.8 2.4 1.9.4-.7 1.1-1.1 2-1.1 1.3 0 2.4 1.1 2.4 2.4v6.8c0 4.8-3.4 8.3-8.4 8.3-4.3 0-7.6-2.9-8.5-7.1l-.9-4.1c-.3-1.4.6-2.8 2-3.1.6-.1 1.2 0 1.8.3z' fill='%23fef3ff' stroke='%232b1846' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M14 14.5v3.5M18 14.5v3.5' stroke='%23a855f7' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") 14 14, grabbing !important;
+}
+
+/* 道具定制手绘光标：羽毛 / 逗猫棒 / 皮鞭 */
+body.cursor-pet-hover.cursor-prop-feather,
+body.cursor-pet-hover.cursor-prop-feather #live2d-canvas,
+body.cursor-pet-hover.cursor-prop-feather .pet-media {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M26.5 4.5C19.5 5 12.5 10 8.5 17.5c-1.3 2.5-2 5.2-2.2 7.5 2.3-.2 5-1 7.5-2.2 7.5-4 12.5-11 12.7-18.3z' fill='%23fdf4ff' stroke='%232b1846' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M5 27L24 8' stroke='%23c084fc' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M14 13l3-1M11 17l4-1M18 10l2-2' stroke='%23f472b6' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 5 27, pointer !important;
+}
+
+body.cursor-pet-hover.cursor-prop-wand,
+body.cursor-pet-hover.cursor-prop-wand #live2d-canvas,
+body.cursor-pet-hover.cursor-prop-wand .pet-media {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M5 27L19 13' stroke='%233d2466' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M19 13C21 9 25 8 27 10' fill='none' stroke='%23a855f7' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='24.5' cy='10.5' r='4.2' fill='%23fbcfe8' stroke='%232b1846' stroke-width='1.8'/%3E%3Cpath d='M23 14.5l-1 4M25.5 14.5l1.5 4M27.5 13.5l2.5 2.5' stroke='%23f472b6' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") 24 10, pointer !important;
+}
+
+body.cursor-pet-hover.cursor-prop-whip,
+body.cursor-pet-hover.cursor-prop-whip #live2d-canvas,
+body.cursor-pet-hover.cursor-prop-whip .pet-media {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6 26l6.5-6.5' stroke='%233d2466' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M12.5 19.5C15 15 17 11 22 9c3.2-1.3 5.5 1 4.2 4.2-1.1 2.7-4.4 2.8-6.4 1.2' fill='none' stroke='%23db2777' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='20' cy='14.2' r='1.6' fill='%232b1846'/%3E%3C/svg%3E") 20 12, pointer !important;
+}
+
+/* 悬停肉身部位视觉小标签（严格穿透，绝不拦截任何鼠标交互） */
+.hover-part-badge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #3d2466;
+  background: linear-gradient(135deg, rgba(255, 253, 249, 0.96) 0%, rgba(243, 232, 255, 0.95) 65%, rgba(252, 231, 243, 0.95) 100%);
+  color: #3d2466;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.72), 0 4px 12px rgba(42, 18, 76, 0.2);
+  transform: translate3d(-9999px, -9999px, 0);
+  transition: opacity 0.12s ease;
+  opacity: 0.96;
+}
+.hover-part-badge .hpb-prop {
+  color: #7c3aed;
+  font-weight: 800;
+}
+.hover-part-badge .hpb-sep {
+  opacity: 0.45;
+}
+.hover-part-badge .hpb-part {
+  color: #3d2466;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 纯人物舞台：充裕透明穿透画布，人物固定底居中并由 --char-h/--char-w 丝滑控制尺寸，永不溢出裁切 */
+#media-stage {
+  position: absolute;
+  inset: 16px 24px 12px 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pet-media {
+  width: auto;
+  height: var(--char-h, 338px);
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: auto;
+  cursor: grab;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 8px 20px rgba(38, 18, 72, 0.3));
+}
+
+.pet-media:active {
+  cursor: grabbing;
+}
+
+@keyframes gentleBreathe {
+  0%, 100% { transform: translateY(0px) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(1.008, 1.015); }
+}
+
+.pet-media.breathing {
+  animation: gentleBreathe 3.4s ease-in-out infinite;
+}
+
+@keyframes pokeBounce {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(1.07, 0.92); }
+  55% { transform: scale(0.96, 1.05) translateY(-6px); }
+  100% { transform: scale(1, 1); }
+}
+
+.pet-media.bouncing {
+  animation: pokeBounce 0.45s ease-out;
+}
+
+#l2d-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.l2d-overlay-img {
+  position: absolute;
+  pointer-events: none;
+  object-fit: fill;
+  user-select: none;
+}
+
+#l2d-bg-img {
+  z-index: 1;
+}
+
+#live2d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+#l2d-hand-img {
+  z-index: 3;
+}
+
+.ui-interactive {
+  pointer-events: auto;
+  z-index: 20;
+}
+
+/* 二次元手绘星光对话气泡（带底部指向头顶的小尾巴，绝不挡脸） */
+#bubble {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-52%);
+  max-width: calc(100% - 28px);
+  min-width: 120px;
+  padding: 9px 14px;
+  background: linear-gradient(135deg, rgba(32, 22, 62, 0.92), rgba(44, 28, 78, 0.90));
+  color: var(--text-main);
+  border: 1.6px solid rgba(224, 196, 255, 0.68);
+  border-radius: 18px 20px 17px 19px / 19px 17px 20px 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: var(--shadow-star), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  max-height: 92px;
+  overflow-y: auto;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.bubble-sparkle-tl {
+  position: absolute;
+  top: -7px;
+  left: 10px;
+  color: #f9a8d4;
+  font-size: 12px;
+  text-shadow: 0 0 8px rgba(249, 168, 212, 0.85);
+  pointer-events: none;
+}
+
+.bubble-tail {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  background: rgba(38, 25, 70, 0.92);
+  border-right: 1.6px solid rgba(224, 196, 255, 0.68);
+  border-bottom: 1.6px solid rgba(224, 196, 255, 0.68);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 0 0 3px 0;
+  pointer-events: none;
+}
+
+#bubble.fade-out {
+  opacity: 0;
+  transform: translateX(-52%) translateY(4px);
+  pointer-events: none;
+}
+
+/* 悬停快捷按钮已迁移至独立永不穿透子窗 dock.html，旧 #hover-actions / .hand-fab 样式已清理 */
+
+/* 星光主题自定义设置菜单（人物右键 & 托盘右键共用同一套视觉） */
+.starlight-menu {
+  width: 220px;
+  padding: 9px;
+  background: var(--glass-bg-strong);
+  border: 1.4px solid var(--border-glow);
+  border-radius: 18px 16px 18px 16px / 16px 18px 16px 18px;
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-star), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+  animation: menuFade 0.14s ease-out;
+}
+
+#context-menu {
+  position: fixed;
+  z-index: 50;
+}
+
+@keyframes menuFade {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ctx-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 8px 6px;
+}
+
+.ctx-star {
+  color: #f9a8d4;
+  font-size: 13px;
+  text-shadow: 0 0 8px rgba(249, 168, 212, 0.8);
+}
+
+.ctx-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--star-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  flex: 1;
+}
+
+.ctx-badge {
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.28);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+}
+
+.ctx-section {
+  padding: 4px 6px;
+}
+
+.ctx-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.ctx-label {
+  font-size: 11.5px;
+  color: var(--text-sub);
+}
+
+.ctx-value {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f9a8d4;
+}
+
+.starlight-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(125, 211, 252, 0.45), rgba(167, 139, 250, 0.65), rgba(244, 114, 182, 0.7));
+  outline: none;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+
+.starlight-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #c084fc;
+  box-shadow: 0 0 8px rgba(240, 171, 252, 0.85);
+  cursor: pointer;
+}
+
+.ctx-presets {
+  display: flex;
+  gap: 5px;
+}
+
+.preset-chip {
+  flex: 1;
+  padding: 3px 0;
+  font-size: 10.5px;
+  border-radius: 8px;
+  background: rgba(167, 139, 250, 0.14);
+  border: 1px solid var(--border-soft);
+  color: #e9d5ff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.preset-chip:hover,
+.preset-chip.active {
+  background: var(--accent-grad);
+  border-color: rgba(240, 171, 252, 0.85);
+  color: #ffffff;
+}
+
+.ctx-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: linear-gradient(90deg, transparent, rgba(192, 132, 252, 0.38), transparent);
+}
+
+.ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ctx-item:hover {
+  background: rgba(167, 139, 250, 0.22);
+}
+
+.ctx-danger {
+  color: #fda4af;
+}
+
+.ctx-danger:hover {
+  background: rgba(244, 63, 94, 0.22);
+  color: #ffe4e6;
+}
+
+.starlight-switch {
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.32);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.2s ease;
+}
+
+.starlight-switch.on {
+  background: var(--accent-grad);
+  box-shadow: 0 0 8px rgba(192, 132, 252, 0.55);
+}
+
+.switch-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.starlight-switch.on .switch-thumb {
+  transform: translateX(14px);
+}
+
+.ctx-skin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 84px;
+  overflow-y: auto;
+}
+
+.skin-pill {
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  background: rgba(167, 139, 250, 0.1);
+  color: #e9d5ff;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: all 0.15s ease;
+}
+
+.skin-pill:hover {
+  background: rgba(167, 139, 250, 0.25);
+}
+
+.skin-pill.active {
+  background: var(--accent-grad);
+  border-color: rgba(240, 171, 252, 0.85);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 当前会话漫画思考云朵图标（默认仅显轻巧漫画泡泡，悬停向左平滑展开思考中与时间，绝不遮挡人物） */
+.work-badge {
+  position: fixed;
+  z-index: 45;
+  width: calc(38px * var(--badge-scale, 1));
+  height: calc(35px * var(--badge-scale, 1));
+  padding: 0;
+  border: none;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  filter: drop-shadow(0 2.5px 6px rgba(61, 36, 102, 0.28));
+  animation: workCloudFloat 2.6s ease-in-out infinite;
+  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.2s ease, height 0.2s ease, transform 0.18s ease, filter 0.18s ease;
+}
+.work-badge.hidden {
+  display: none !important;
+}
+.work-badge:hover {
+  animation-play-state: paused;
+  transform: translateY(-1px) scale(1.08);
+  filter: drop-shadow(0 4px 10px rgba(124, 58, 237, 0.45));
+}
+.work-badge-cloud {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.work-badge.side-right .work-badge-cloud {
+  transform: scaleX(-1);
+}
+.work-badge .think-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thinkDotBounce 1.35s ease-in-out infinite;
+}
+.work-badge .think-dot.d2 {
+  animation-delay: 0.18s;
+}
+.work-badge .think-dot.d3 {
+  animation-delay: 0.36s;
+}
+.work-badge.waiting .cloud-body {
+  fill: url(#thinkCloudWarn);
+  stroke: #b45309;
+}
+.work-badge.waiting .cloud-trail {
+  fill: #fffbeb;
+  stroke: #b45309;
+}
+.work-badge.waiting .think-dot {
+  fill: #f59e0b;
+}
+.work-badge.waiting {
+  filter: drop-shadow(0 2.5px 8px rgba(245, 158, 11, 0.42));
+  animation: workCloudFloatWarn 1.7s ease-in-out infinite;
+}
+.work-badge-tip {
+  position: absolute;
+  right: calc(100% + 5px);
+  top: 42%;
+  transform: translateY(-50%) translateX(6px) scale(0.95);
+  white-space: nowrap;
+  padding: calc(3px * var(--badge-scale, 1)) calc(9px * var(--badge-scale, 1));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fffaff, #f3e8ff);
+  border: 1.8px solid #3d2466;
+  color: #361d5c;
+  font-family: var(--pet-font, "Microsoft YaHei UI", sans-serif);
+  font-size: clamp(10px, calc(11px * var(--badge-scale, 1)), 13.5px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.work-badge.side-right .work-badge-tip {
+  right: auto;
+  left: calc(100% + 5px);
+  transform: translateY(-50%) translateX(-6px) scale(0.95);
+}
+.work-badge.tip-above .work-badge-tip {
+  right: auto;
+  left: 50%;
+  top: auto;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%) translateY(4px) scale(0.95);
+}
+.work-badge.waiting .work-badge-tip {
+  background: #fffbeb;
+  border-color: #b45309;
+  color: #92400e;
+  box-shadow: 2px 2.5px 0 rgba(180, 83, 9, 0.65);
+}
+.work-badge:hover .work-badge-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+.work-badge.tip-above:hover .work-badge-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+@keyframes workCloudFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 2.5px 6px rgba(124, 58, 237, 0.24));
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.04);
+    filter: drop-shadow(0 4px 11px rgba(168, 85, 247, 0.48));
+  }
+}
+@keyframes workCloudFloatWarn {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 2.5px 7px rgba(245, 158, 11, 0.32));
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.06);
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.62));
+  }
+}
+@keyframes thinkDotBounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.72; }
+  30% { transform: translateY(-2.4px); opacity: 1; }
+}
+
+/* 手账未读/待审批常驻小徽章（立绘外侧零遮挡兜底） */
+.journal-badge {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 44;
+  width: calc(38px * var(--badge-scale, 1));
+  height: calc(38px * var(--badge-scale, 1));
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1), top 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.14s ease;
+}
+.journal-badge:hover {
+  transform: scale(1.12);
+}
+.journal-badge:active {
+  transform: scale(0.94);
+}
+.journal-badge-icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2.5px 6px rgba(157, 23, 77, 0.28));
+  animation: workCloudFloat 3.4s ease-in-out infinite;
+}
+.journal-badge-num {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1.6px solid #3d2466;
+  background: linear-gradient(135deg, #f43f5e, #ec4899);
+  color: #ffffff;
+  font-family: var(--pet-font, "Microsoft YaHei UI", sans-serif);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  text-align: center;
+  box-shadow: 1.5px 1.5px 0 rgba(61, 36, 102, 0.78);
+}
+.journal-badge-tip {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px) scale(0.95);
+  white-space: nowrap;
+  padding: calc(3px * var(--badge-scale, 1)) calc(9px * var(--badge-scale, 1));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fffaff, #fce7f3);
+  border: 1.8px solid #3d2466;
+  color: #361d5c;
+  font-family: var(--pet-font, "Microsoft YaHei UI", sans-serif);
+  font-size: clamp(10px, calc(11px * var(--badge-scale, 1)), 13px);
+  font-weight: 700;
+  box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.journal-badge.side-right .journal-badge-tip {
+  right: auto;
+  left: calc(100% + 6px);
+  transform: translateY(-50%) translateX(-6px) scale(0.95);
+}
+.journal-badge:hover .journal-badge-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+}

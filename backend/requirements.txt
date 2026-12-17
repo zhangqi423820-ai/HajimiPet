@@ -1,0 +1,13 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+websockets>=13.0
+pydantic>=2.7.0
+pillow>=10.0.0
+numpy>=1.26.0
+Pinyin2Hanzi>=0.1.1
+
+# Optional: offline speech recognition (SenseVoice / sherpa-onnx)
+# sherpa-onnx>=1.10.0
+
+# Optional: MCP servers (avatar_mcp.py / moss_voice_mcp.py)
+# mcp>=1.2.0

@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>哈基米监控与账本</title>  <style>
+    :root {
+      --pet-font: "Yozai", "YouYuan", "Microsoft YaHei UI", sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--pet-font);
+      color: var(--pet-text-color, rgb(55, 32, 90));
+      font-weight: var(--pet-text-weight, 400);
+      -webkit-text-stroke: var(--pet-text-stroke, 0.25px currentColor);
+      text-shadow: var(--pet-text-shadow, none);
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      height: 100%;
+      padding: 10px 12px 12px 10px;
+      display: flex;
+    }
+    .panel {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(158deg, #fffaff 0%, #f5ebff 55%, #fce7f3 100%);
+      border: 2.5px solid #3d2466;
+      border-radius: 22px 26px 20px 24px / 24px 20px 25px 21px;
+      box-shadow: 4px 5px 0 rgba(61, 36, 102, 0.88), inset 0 2px 0 rgba(255, 255, 255, 0.94);
+      overflow: hidden;
+    }
+    /* 顶部可拖拽标题栏 */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 12px 7px 12px;
+      border-bottom: 1.6px dashed rgba(91, 52, 150, 0.28);
+      -webkit-app-region: drag;
+    }
+    .title-star { color: #ec4899; font-size: 15px; }
+    .title-text { font-size: 14px; font-weight: 700; color: #4c1d95; flex: 1; }
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      -webkit-app-region: no-drag;
+    }
+    .icon-pill {
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      border: 1.6px solid #3d2466;
+      background: #ffffff;
+      color: #4c1d95;
+      font-family: var(--pet-font);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 1.5px 1.5px 0 rgba(61, 36, 102, 0.78);
+      transition: all 0.13s ease;
+    }
+    .icon-pill:hover { background: #f3e8ff; transform: translate(-0.5px, -0.5px); }
+    .icon-pill.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      font-weight: 600;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: 0 1px 1.5px rgba(45, 18, 84, 0.45);
+    }
+    .icon-pill.close-btn { padding: 2.5px 7px; color: #be123c; }
+    .icon-pill.close-btn:hover { background: #ffe4e6; }
+
+    /* 会话选择器 + 标签页 */
+    .toolbar {
+      padding: 7px 12px 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .conv-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .conv-select {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 8px;
+      border-radius: 10px;
+      border: 1.8px solid #3d2466;
+      background: #ffffff;
+      color: #361d5c;
+      font-family: var(--pet-font);
+      font-size: 11.5px;
+      outline: none;
+      cursor: pointer;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 4px 0;
+      border-radius: 11px;
+      border: 1.8px solid #3d2466;
+      background: #ffffff;
+      color: #4c1d95;
+      font-family: var(--pet-font);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.72);
+      transition: all 0.13s ease;
+    }
+    .tab-btn:hover { background: #f3e8ff; }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      font-weight: 600;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: 0 1px 1.5px rgba(45, 18, 84, 0.45);
+      transform: translate(-0.5px, -0.5px);
+    }
+    .badge, .meter-num {
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: none;
+    }
+
+    /* 主内容滚动区（严禁写 scrollbar-width: thin，否则 Electron/Chromium 会禁用 ::-webkit-scrollbar 退回原生白粗滚动条） */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 10px 11px 12px;
+    }
+    .content::-webkit-scrollbar {
+      width: 5px;
+    }
+    .content::-webkit-scrollbar-track {
+      background: transparent;
+      margin: 6px 0;
+    }
+    .content::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.38);
+      border-radius: 999px;
+    }
+    .content::-webkit-scrollbar-thumb:hover {
+      background: rgba(168, 85, 247, 0.65);
+    }
+    .content::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* 运行日志面板 */
+    .log-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .log-subtabs, .log-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .log-chip {
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      border: 1.5px solid #3d2466;
+      background: #ffffff;
+      color: #4c1d95;
+      font-family: var(--pet-font);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .log-chip:hover { background: #f3e8ff; }
+    .log-chip.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: 0 1px 1px rgba(45, 18, 84, 0.45);
+    }
+    .log-viewer {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.8px solid #3d2466;
+      border-radius: 13px;
+      padding: 9px 10px;
+      min-height: 290px;
+      max-height: 360px;
+      overflow-y: auto;
+      font-family: "Cascadia Code", "Consolas", "Microsoft YaHei UI", monospace;
+      font-size: 11px;
+      line-height: 1.52;
+      color: #2e1852;
+      -webkit-text-stroke: 0px transparent;
+      text-shadow: none;
+      white-space: pre-wrap;
+      word-break: break-all;
+      user-select: text;
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.55);
+    }
+    .log-meta {
+      margin-top: 6px;
+      font-size: 10.2px;
+      color: #6b4e94;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 上下文监控卡片 */
+    .meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #3d2466;
+      background: #ffffff;
+      color: #4c1d95;
+      font-weight: 600;
+    }
+    .badge.model { background: #ede9fe; }
+    .badge.compact { background: #fef3c7; color: #92400e; }
+    .cap-btn {
+      margin-left: auto;
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #3d2466;
+      background: #faf5ff;
+      color: #6d28d9;
+      font-family: var(--pet-font);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cap-btn:hover { background: #e9d5ff; }
+
+    .meter-card {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1.8px solid #3d2466;
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.65);
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 5px;
+      font-size: 11.5px;
+    }
+    .meter-title { font-weight: 700; color: #4c1d95; }
+    .meter-num { font-weight: 700; color: #db2777; }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #f3e8ff;
+      border: 1.6px solid #3d2466;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #93c5fd, #c084fc, #f472b6);
+      transition: width 0.25s ease;
+    }
+    .bar-fill.warn {
+      background: linear-gradient(90deg, #fbbf24, #f97316, #ef4444);
+    }
+    .bar-fill.hit {
+      background: linear-gradient(90deg, #6ee7b7, #60a5fa, #a78bfa);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.8px solid #3d2466;
+      border-radius: 13px;
+      padding: 7px 9px;
+      box-shadow: 2px 2px 0 rgba(61, 36, 102, 0.58);
+    }
+    .stat-k { font-size: 10.5px; color: #6b46a8; margin-bottom: 2px; }
+    .stat-v { font-size: 14.5px; font-weight: 700; color: #361d5c; }
+    .stat-sub { font-size: 10px; color: #8b5cf6; margin-top: 1px; }
+
+    /* Token 账本 */
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #5b3496;
+      margin: 4px 0 6px 2px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ledger-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .ledger-row {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.6px solid #3d2466;
+      border-radius: 11px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+    }
+    .ledger-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #4c1d95;
+    }
+    .ledger-sub {
+      display: flex;
+      justify-content: space-between;
+      color: #6b46a8;
+      font-size: 10.5px;
+    }
+
+    /* 聊天记录 */
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .msg-card {
+      padding: 7px 10px;
+      border-radius: 13px;
+      border: 1.6px solid #3d2466;
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+      user-select: text;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.55);
+    }
+    .msg-card.user {
+      background: #ffffff;
+      align-self: flex-end;
+      max-width: 90%;
+    }
+    .msg-card.assistant {
+      background: linear-gradient(155deg, #fff5fc 0%, #f3e8ff 100%);
+      align-self: flex-start;
+      max-width: 94%;
+    }
+    .msg-meta {
+      font-size: 10px;
+      color: #7c3aed;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+    .msg-body {
+      white-space: pre-wrap;
+      font-size: 13px;
+      font-weight: var(--pet-text-weight, 400);
+      color: var(--pet-text-color, rgb(55, 32, 90));
+      -webkit-text-stroke: var(--pet-text-stroke, 0.25px currentColor);
+      text-shadow: var(--pet-text-shadow, none);
+    }
+    .empty-tip {
+      text-align: center;
+      padding: 28px 10px;
+      color: #7c3aed;
+      font-size: 12px;
+    }
+
+    /* 会话总管 */
+    .session-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .session-switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 9px; margin-bottom: 8px; border-radius: 11px;
+      border: 1.5px dashed rgba(124, 58, 237, 0.35); background: rgba(255, 255, 255, 0.72);
+      font-size: 11px; color: #5b3496;
+    }
+    .session-switch-row label {
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600;
+    }
+    .session-switch-row input { width: 14px; height: 14px; accent-color: #9333ea; cursor: pointer; }
+    .session-list { display: flex; flex-direction: column; gap: 7px; }
+    .session-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.8px solid #3d2466; border-radius: 13px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.5);
+    }
+    .session-card.active {
+      background: linear-gradient(145deg, #f3e8ff 0%, #fce7f3 100%);
+      border-color: #9333ea;
+    }
+    .session-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .session-title {
+      font-size: 12.2px; font-weight: 700; color: #2e1852;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+    }
+    .session-sub {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      font-size: 10.5px; color: #6b46a8;
+    }
+    .session-btns { display: flex; align-items: center; gap: 5px; }
+    .s-btn {
+      height: 23px; padding: 0 8px; border-radius: 999px;
+      border: 1.5px solid #3d2466; background: #ffffff; color: #3d2466;
+      font-family: inherit; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .s-btn:hover { background: #f5ebff; }
+    .s-btn.primary { background: linear-gradient(135deg, #9333ea, #db2777); color: #ffffff; }
+    .s-pill {
+      padding: 1px 6px; border-radius: 999px; font-size: 9.8px; font-weight: 700;
+      background: #f3e8ff; color: #5b21b6; flex-shrink: 0;
+    }
+    .s-pill.live { background: linear-gradient(135deg, #9333ea, #db2777); color: #ffffff; }
+    .s-pill.cross { background: #fef3c7; color: #92400e; }
+
+    /* 二次元手绘重命名弹窗 */
+    .rename-mask {
+      position: fixed; inset: 0; background: rgba(46, 24, 82, 0.34);
+      display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px;
+    }
+    .rename-mask.show { display: flex; }
+    .rename-box {
+      width: 100%; max-width: 340px;
+      background: linear-gradient(162deg, #fffbfe 0%, #faf0ff 60%, #ffeef8 100%);
+      border: 2.2px solid #3d2466; border-radius: 16px;
+      box-shadow: 3.5px 4px 0 rgba(61, 36, 102, 0.88);
+      padding: 13px 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .rename-input {
+      width: 100%; height: 33px; padding: 0 10px; border-radius: 10px;
+      border: 1.8px solid #3d2466; background: #ffffff; color: #2e1852;
+      font-family: inherit; font-size: 12.5px; outline: none; user-select: text;
+    }
+  
+    /* 全局四原则增强：激活态双重视觉编码（亮绿状态指示灯 + 按压微回弹） */
+    .icon-pill:active, .pill-btn:active, .tab-btn:active, .comic-toggle:active {
+      transform: scale(0.94) !important;
+    }
+    .icon-pill.active::before {
+      content: "";
+      display: inline-block;
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      background: #bef264;
+      margin-right: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 0 1.2px rgba(61, 36, 102, 0.45);
+    }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <div class="header">
+        <span class="title-star" style="display:inline-flex;align-items:center;"><svg style="width:14px;height:14px;vertical-align:-2px;flex-shrink:0;" viewBox="0 0 20 20" fill="none"><path d="M10 1.8 C11 6.6 13.4 9 18.2 10 C13.4 11 11 13.4 10 18.2 C9 13.4 6.6 11 1.8 10 C6.6 9 9 6.6 10 1.8 Z" fill="#f472b6" stroke="#3d2466" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+        <span class="title-text">哈基米监控 &amp; 账本</span>
+        <div class="head-actions">
+          <button id="btn-pin" class="icon-pill active" style="display:inline-flex;align-items:center;gap:4px;"><svg style="width:12px;height:12px;vertical-align:-1.5px;flex-shrink:0;" viewBox="0 0 20 20" fill="none"><path d="M12.5 3.2 L16.8 7.5 L14.2 9.4 L13.5 12.6 L11.4 10.5 L7.2 14.7 L5.3 12.8 L9.5 8.6 L7.4 6.5 L10.6 5.8 Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.2 13.8 L3.2 16.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="pin-text">置顶</span></button>
+          <button id="btn-open-agy" class="icon-pill">去 AGY</button>
+          <button id="btn-close" class="icon-pill close-btn" style="display:inline-flex;align-items:center;justify-content:center;"><svg style="width:12px;height:12px;display:block;" viewBox="0 0 20 20" fill="none"><path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="conv-row">
+          <select id="conv-select" class="conv-select"></select>
+          <button id="btn-jump-hajimi" class="icon-pill" style="white-space:nowrap;display:inline-flex;align-items:center;gap:4px;"><svg style="width:13px;height:13px;vertical-align:-2px;flex-shrink:0;" viewBox="0 0 22 22" fill="none"><path d="M4.5 9 L3.8 3.6 L8.8 6.4 C10.2 6 11.8 6 13.2 6.4 L18.2 3.6 L17.5 9 C18.8 10.6 19.2 12.8 18.4 15 C17.3 17.8 14.4 19 11 19 C7.6 19 4.7 17.8 3.6 15 C2.8 12.8 3.2 10.6 4.5 9 Z" fill="#f3e8ff" stroke="#3d2466" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.2" cy="12" r="1.2" fill="#3d2466"/><circle cx="13.8" cy="12" r="1.2" fill="#3d2466"/><path d="M9.6 14.6 Q11 15.8 12.4 14.6" stroke="#db2777" stroke-width="1.5" stroke-linecap="round"/></svg><span>哈基米</span></button>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="context">上下文</button>
+          <button class="tab-btn" data-tab="ledger">Token 账本</button>
+          <button class="tab-btn" data-tab="sessions">会话总管</button>
+          <button class="tab-btn" data-tab="history">聊天记录</button>
+          <button class="tab-btn" data-tab="logs">运行日志</button>
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- Tab 1: 上下文与缓存命中监控（融合 InkContext） -->
+        <div id="tab-context" class="tab-pane active">
+          <div class="meta-row">
+            <span id="m-model" class="badge model">加载中...</span>
+            <span id="m-updated" class="badge">--</span>
+            <span id="m-compact" class="badge compact" style="display:none;">已压缩</span>
+            <button id="btn-cap" class="cap-btn">上限 500K</button>
+          </div>
+
+          <div class="meter-card">
+            <div class="meter-head">
+              <span class="meter-title">当前上下文占用</span>
+              <span id="m-ctx-text" class="meter-num">0 / 500K (0%)</span>
+            </div>
+            <div class="bar-track"><div id="m-ctx-bar" class="bar-fill"></div></div>
+          </div>
+
+          <div class="meter-card">
+            <div class="meter-head">
+              <span class="meter-title">本轮缓存命中率（越高越省额度）</span>
+              <span id="m-hit-text" class="meter-num">0%</span>
+            </div>
+            <div class="bar-track"><div id="m-hit-bar" class="bar-fill hit"></div></div>
+          </div>
+
+          <div class="grid-4">
+            <div class="stat-box">
+              <div class="stat-k">本轮新输入</div>
+              <div id="m-latest-in" class="stat-v">0</div>
+              <div class="stat-sub">不含缓存</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">本轮缓存省流</div>
+              <div id="m-latest-cache" class="stat-v">0</div>
+              <div id="m-avg-hit" class="stat-sub">平均命中 0%</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">本轮输出</div>
+              <div id="m-latest-out" class="stat-v">0</div>
+              <div id="m-steps" class="stat-sub">共 0 步</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-k">本会话累计消耗</div>
+              <div id="m-total-bill" class="stat-v">0</div>
+              <div id="m-total-detail" class="stat-sub">入 0 · 出 0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Token 消耗账本 -->
+        <div id="tab-ledger" class="tab-pane">
+          <div class="section-title">
+            <span>近 7 天每日用量汇总（AGY 配额制无额外费用）</span>
+          </div>
+          <div id="daily-list" class="ledger-list"></div>
+
+          <div class="section-title">
+            <span>当前会话逐轮 Token 明细</span>
+            <span id="steps-count-badge" style="color:#db2777;">0 轮</span>
+          </div>
+          <div id="steps-list" class="ledger-list"></div>
+        </div>
+
+        <!-- Tab 3: 全局会话总管（多角色 × 多话题 + AGY 原生会话接入） -->
+        <div id="tab-sessions" class="tab-pane">
+          <div class="session-bar">
+            <div class="log-subtabs">
+              <button class="log-chip active" data-sscope="role">当前角色项目</button>
+              <button class="log-chip" data-sscope="all">全部 AGY 会话</button>
+            </div>
+            <div class="log-actions">
+              <button id="btn-sess-new" class="log-chip">+ 新建话题</button>
+              <button id="btn-sess-refresh" class="log-chip">刷新</button>
+            </div>
+          </div>
+          <div class="session-switch-row">
+            <label>
+              <input id="chk-mon-cross-persona" type="checkbox" />
+              <span>跨项目接入时套用角色人设</span>
+            </label>
+            <span id="sess-role-hint" style="font-size:10px;color:#7c3aed;">默认关闭（纯净不串味）</span>
+          </div>
+          <div id="session-list" class="session-list"></div>
+        </div>
+
+        <!-- Tab 4: 完整聊天记录 -->
+        <div id="tab-history" class="tab-pane">
+          <div id="chat-list" class="chat-list"></div>
+        </div>
+
+        <!-- Tab 4: 实时运行日志（替代后台命令行黑框） -->
+        <div id="tab-logs" class="tab-pane">
+          <div class="log-bar">
+            <div class="log-subtabs">
+              <button class="log-chip active" data-log="backend">后端日志</button>
+              <button class="log-chip" data-log="frontend">前端日志</button>
+              <button class="log-chip" data-log="launcher">启动记录</button>
+            </div>
+            <div class="log-actions">
+              <button id="btn-log-refresh" class="log-chip">刷新</button>
+              <button id="btn-log-clear" class="log-chip">清空</button>
+              <button id="btn-log-folder" class="log-chip">打开目录</button>
+            </div>
+          </div>
+          <pre id="log-viewer" class="log-viewer">正在读取运行日志...</pre>
+          <div class="log-meta">
+            <span id="log-count">共 0 行</span>
+            <span>自动刷新中（满 2MB 自动轮转）</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 二次元手绘重命名会话弹窗 -->
+  <div id="rename-mask" class="rename-mask">
+    <div class="rename-box">
+      <div style="font-size:13.5px;font-weight:700;color:#2e1852;">重命名 AGY 会话</div>
+      <input id="rename-input" class="rename-input" type="text" placeholder="输入新的话题名称..." />
+      <div style="display:flex;justify-content:flex-end;gap:7px;">
+        <button id="rename-cancel" type="button" class="s-btn">取消</button>
+        <button id="rename-ok" type="button" class="s-btn primary">保存标题</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+    const CAPACITIES = [
+      { label: "500K", value: 500000 },
+      { label: "200K", value: 200000 },
+      { label: "1M", value: 1000000 },
+    ];
+    let capIdx = 0;
+    let isPinned = true;
+    let activeTab = "context";
+    let conversations = [];
+    let dailyLedger = [];
+    let activeHajimiConvId = "";
+    let selectedConvId = "";
+    let userLockedSelection = false;
+    let pollTimer = null;
+    let historyScrollMap = {};
+    let scrollSaveTimer = null;
+    let lastRenderedMsgSig = "";
+    let restoredScrollForKey = "";
+
+    const contentEl = document.querySelector(".content");
+    const convSelect = document.getElementById("conv-select");
+    const btnPin = document.getElementById("btn-pin");
+    const btnCap = document.getElementById("btn-cap");
+    const btnOpenAgy = document.getElementById("btn-open-agy");
+    const btnClose = document.getElementById("btn-close");
+    const btnJumpHajimi = document.getElementById("btn-jump-hajimi");
+
+    function fmtTok(n) {
+      const num = Number(n) || 0;
+      if (num >= 1000000) return `${(num / 1000000).toFixed(2)}M`;
+      if (num >= 1000) return `${(num / 1000).toFixed(1)}K`;
+      return String(num);
+    }
+
+    function renderContext(item) {
+      if (!item) {
+        document.getElementById("m-model").textContent = "暂无会话";
+        document.getElementById("m-updated").textContent = "--";
+        return;
+      }
+      const cap = CAPACITIES[capIdx];
+      btnCap.textContent = `上限 ${cap.label}`;
+      document.getElementById("m-model").textContent = item.model_name || "AGY";
+      document.getElementById("m-updated").textContent = item.updated_relative || "--";
+      const compactEl = document.getElementById("m-compact");
+      if (item.has_compaction) {
+        compactEl.style.display = "inline-block";
+        compactEl.textContent = item.just_compacted ? "刚刚已压缩" : "曾触发压缩";
+      } else {
+        compactEl.style.display = "none";
+      }
+
+      const ctx = item.latest_context_tokens || 0;
+      const pct = Math.min(100, Math.round((ctx / cap.value) * 1000) / 10);
+      document.getElementById("m-ctx-text").textContent = `${fmtTok(ctx)} / ${cap.label} (${pct}%)`;
+      const ctxBar = document.getElementById("m-ctx-bar");
+      ctxBar.style.width = `${Math.min(100, pct)}%`;
+      ctxBar.classList.toggle("warn", pct >= 75);
+
+      const hit = Number(item.latest_hit_rate || 0);
+      document.getElementById("m-hit-text").textContent = `${hit.toFixed(1)}%`;
+      document.getElementById("m-hit-bar").style.width = `${Math.min(100, hit)}%`;
+
+      document.getElementById("m-latest-in").textContent = fmtTok(item.latest_input_tokens);
+      document.getElementById("m-latest-cache").textContent = fmtTok(item.latest_cache_read_tokens);
+      document.getElementById("m-avg-hit").textContent = `平均命中 ${Number(item.avg_hit_rate || 0).toFixed(1)}%`;
+      document.getElementById("m-latest-out").textContent = fmtTok(item.latest_output_tokens);
+      document.getElementById("m-steps").textContent = `共 ${item.step_count || 0} 步`;
+      document.getElementById("m-total-bill").textContent = fmtTok(item.total_billable_tokens);
+      document.getElementById("m-total-detail").textContent =
+        `新入 ${fmtTok(item.total_input_tokens)} · 出 ${fmtTok(item.total_output_tokens)}`;
+    }
+
+    function renderDailyLedger() {
+      const el = document.getElementById("daily-list");
+      if (!dailyLedger.length) {
+        el.innerHTML = `<div class="empty-tip">暂无近 7 天记录</div>`;
+        return;
+      }
+      el.innerHTML = dailyLedger.map((d) => `
+        <div class="ledger-row">
+          <div class="ledger-top">
+            <span>${d.date}</span>
+            <span>命中率 ${Number(d.hit_rate || 0).toFixed(1)}%</span>
+          </div>
+          <div class="ledger-sub">
+            <span>${d.conversations} 个会话 · ${d.steps} 步</span>
+            <span>新入 ${fmtTok(d.input_tokens)} / 缓存 ${fmtTok(d.cache_read_tokens)} / 出 ${fmtTok(d.output_tokens)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function loadDetail(convId) {
+      if (!convId) return;
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/metrics/conversation/${encodeURIComponent(convId)}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const steps = data.steps || [];
+        document.getElementById("steps-count-badge").textContent = `${steps.length} 步`;
+        const stepsEl = document.getElementById("steps-list");
+        if (!steps.length) {
+          stepsEl.innerHTML = `<div class="empty-tip">暂无轮次明细</div>`;
+        } else {
+          stepsEl.innerHTML = steps.map((s) => `
+            <div class="ledger-row">
+              <div class="ledger-top">
+                <span>#${s.step_index} · ${s.time}${s.tool_count ? ` · 工具×${s.tool_count}` : ""}</span>
+                <span>命中 ${Number(s.hit_rate || 0).toFixed(1)}%</span>
+              </div>
+              <div class="ledger-sub">
+                <span>${s.model || "AGY"}</span>
+                <span>新入 ${fmtTok(s.input_tokens)} / 缓存 ${fmtTok(s.cache_read_tokens)} / 出 ${fmtTok(s.output_tokens)}</span>
+              </div>
+            </div>
+          `).join("");
+        }
+
+        const msgs = data.messages || [];
+        const msgSig = `${convId}:${msgs.length}:${msgs.length ? msgs[msgs.length - 1].text.length : 0}`;
+        const chatEl = document.getElementById("chat-list");
+        if (msgSig !== lastRenderedMsgSig) {
+          lastRenderedMsgSig = msgSig;
+          if (!msgs.length) {
+            chatEl.innerHTML = `<div class="empty-tip">这条会话还没有文字记录哦~</div>`;
+          } else {
+            chatEl.innerHTML = "";
+            msgs.forEach((m) => {
+              const card = document.createElement("div");
+              card.className = `msg-card ${m.role === "user" ? "user" : "assistant"}`;
+              const meta = document.createElement("div");
+              meta.className = "msg-meta";
+              const who = m.role === "user" ? "你" : `哈基米 / AGY${m.emotion ? ` [${m.emotion}]` : ""}`;
+              meta.innerHTML = `<span>${who}</span><span>${m.time || ""}</span>`;
+              const body = document.createElement("div");
+              body.className = "msg-body";
+              body.textContent = m.text || "";
+              card.appendChild(meta);
+              card.appendChild(body);
+              chatEl.appendChild(card);
+            });
+          }
+        }
+        restoreScrollPosition();
+      } catch (_e) {}
+    }
+
+    function getScrollKey() {
+      return `${activeTab}:${selectedConvId || "default"}`;
+    }
+
+    function restoreScrollPosition() {
+      const key = getScrollKey();
+      if (restoredScrollForKey === key) return;
+      restoredScrollForKey = key;
+      requestAnimationFrame(() => {
+        if (typeof historyScrollMap[key] === "number") {
+          contentEl.scrollTop = historyScrollMap[key];
+        } else if (activeTab === "history") {
+          contentEl.scrollTop = contentEl.scrollHeight;
+        } else {
+          contentEl.scrollTop = 0;
+        }
+      });
+    }
+
+    contentEl.addEventListener("scroll", () => {
+      if (!selectedConvId) return;
+      const key = getScrollKey();
+      const top = Math.round(contentEl.scrollTop);
+      historyScrollMap[key] = top;
+      clearTimeout(scrollSaveTimer);
+      scrollSaveTimer = setTimeout(() => {
+        window.hajimiAPI.setMonitorPrefs({ historyScroll: { [key]: top } });
+      }, 220);
+    });
+
+    async function refreshOverview(forceDetail = false) {
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/metrics/overview`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+        conversations = data.conversations || [];
+        dailyLedger = data.daily_ledger || [];
+        activeHajimiConvId = data.active_hajimi_conv_id || "";
+
+        if (!userLockedSelection || !conversations.some((c) => c.conversation_id === selectedConvId)) {
+          selectedConvId = conversations.length > 0 ? conversations[0].conversation_id : "";
+        }
+
+        convSelect.innerHTML = "";
+        conversations.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c.conversation_id;
+          const prefix = c.is_hajimi ? "[哈基米] " : "";
+          opt.textContent = `${prefix}${c.title} (${c.updated_relative})`;
+          convSelect.appendChild(opt);
+        });
+        if (selectedConvId) convSelect.value = selectedConvId;
+
+        const current = conversations.find((c) => c.conversation_id === selectedConvId) || conversations[0];
+        renderContext(current);
+        renderDailyLedger();
+        if (forceDetail || activeTab !== "context") {
+          await loadDetail(selectedConvId);
+        }
+      } catch (_e) {}
+    }
+
+    convSelect.addEventListener("change", () => {
+      selectedConvId = convSelect.value;
+      userLockedSelection = true;
+      const current = conversations.find((c) => c.conversation_id === selectedConvId);
+      renderContext(current);
+      loadDetail(selectedConvId);
+    });
+
+    btnJumpHajimi.addEventListener("click", () => {
+      const target =
+        conversations.find((c) => c.conversation_id === activeHajimiConvId) ||
+        conversations.find((c) => c.is_hajimi);
+      if (target) {
+        selectedConvId = target.conversation_id;
+        userLockedSelection = true;
+        convSelect.value = selectedConvId;
+        renderContext(target);
+        loadDetail(selectedConvId);
+      }
+    });
+
+    let activeLogName = "backend";
+    const logViewerEl = document.getElementById("log-viewer");
+    const logCountEl = document.getElementById("log-count");
+
+    async function loadRuntimeLogs(forceScrollBottom = false) {
+      if (!logViewerEl) return;
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/logs?name=${encodeURIComponent(activeLogName)}&lines=200`);
+        const data = await resp.json();
+        const atBottom =
+          forceScrollBottom ||
+          logViewerEl.scrollHeight - logViewerEl.scrollTop - logViewerEl.clientHeight < 36;
+        logViewerEl.textContent = data.content ? data.content : "（当前暂无日志记录）";
+        if (logCountEl) logCountEl.textContent = `共 ${data.total_lines || 0} 行（展示最近 200 行）`;
+        if (atBottom) {
+          logViewerEl.scrollTop = logViewerEl.scrollHeight;
+        }
+      } catch (_e) {
+        logViewerEl.textContent = "暂时连不上本地后端，无法读取运行日志。";
+      }
+    }
+
+    document.querySelectorAll(".log-subtabs .log-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeLogName = btn.dataset.log || "backend";
+        document.querySelectorAll(".log-subtabs .log-chip").forEach((b) =>
+          b.classList.toggle("active", b.dataset.log === activeLogName)
+        );
+        loadRuntimeLogs(true);
+      });
+    });
+
+    const btnLogRefresh = document.getElementById("btn-log-refresh");
+    const btnLogClear = document.getElementById("btn-log-clear");
+    const btnLogFolder = document.getElementById("btn-log-folder");
+    if (btnLogRefresh) btnLogRefresh.addEventListener("click", () => loadRuntimeLogs(true));
+    if (btnLogClear) {
+      btnLogClear.addEventListener("click", async () => {
+        await fetch(`${BACKEND_HTTP}/api/logs/clear?name=${encodeURIComponent(activeLogName)}`, { method: "POST" });
+        loadRuntimeLogs(true);
+      });
+    }
+    if (btnLogFolder) {
+      btnLogFolder.addEventListener("click", () => window.hajimiAPI.openLogsFolder());
+    }
+
+    let sessionScope = "role";
+    let renameTargetId = "";
+    const sessionListEl = document.getElementById("session-list");
+    const chkMonCrossPersona = document.getElementById("chk-mon-cross-persona");
+    const sessRoleHint = document.getElementById("sess-role-hint");
+    const renameMask = document.getElementById("rename-mask");
+    const renameInput = document.getElementById("rename-input");
+
+    function escapeHtmlMon(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    async function loadSessionsTab() {
+      if (!sessionListEl) return;
+      try {
+        const resp = await fetch(`${BACKEND_HTTP}/api/sessions?scope=${encodeURIComponent(sessionScope)}&limit=40`);
+        const data = await resp.json();
+        if (chkMonCrossPersona) chkMonCrossPersona.checked = Boolean(data.cross_project_persona);
+        if (sessRoleHint) {
+          sessRoleHint.textContent = `${data.active_character_name || "角色"} · ${data.bound_project_name || "项目"}`;
+        }
+        const list = data.sessions || [];
+        if (!list.length) {
+          sessionListEl.innerHTML = `<div class="empty-tip">${
+            sessionScope === "role"
+              ? "当前角色专属项目下暂无会话，点上方「+ 新建话题」或直接给桌宠发消息即可创建。"
+              : "暂未读取到本机 AGY 会话，请确认 Antigravity 正在运行。"
+          }</div>`;
+          return;
+        }
+        sessionListEl.innerHTML = "";
+        list.forEach((s) => {
+          const card = document.createElement("div");
+          card.className = `session-card${s.is_active ? " active" : ""}`;
+          const badge = s.is_active
+            ? '<span class="s-pill live">当前对话</span>'
+            : (s.is_cross_project ? '<span class="s-pill cross">跨项目</span>' : '<span class="s-pill">本角色项目</span>');
+          card.innerHTML = `
+            <div class="session-top">
+              <span class="session-title" title="${escapeHtmlMon(s.title)}">${escapeHtmlMon(s.title)}</span>
+              ${badge}
+            </div>
+            <div class="session-sub">
+              <span>项目：${escapeHtmlMon(s.project_name)}</span>
+              <div class="session-btns">
+                ${s.is_active ? "" : '<button type="button" class="s-btn primary" data-act="attach">接入续聊</button>'}
+                <button type="button" class="s-btn" data-act="view">看记录</button>
+                <button type="button" class="s-btn" data-act="rename">重命名</button>
+              </div>
+            </div>
+          `;
+          const btnAttach = card.querySelector('[data-act="attach"]');
+          if (btnAttach) {
+            btnAttach.addEventListener("click", async () => {
+              const r = await fetch(`${BACKEND_HTTP}/api/sessions/attach`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ conversation_id: s.id }),
+              });
+              const res = await r.json();
+              if (res.ok) {
+                const modeTip = res.is_cross_project && !res.cross_project_persona ? "（跨项目纯净模式）" : "";
+                window.hajimiAPI.showBubble(`已接入会话「${res.title}」${modeTip}`, 3600);
+                loadSessionsTab();
+                refreshOverview(true);
+              }
+            });
+          }
+          card.querySelector('[data-act="view"]').addEventListener("click", () => {
+            selectedConvId = s.id;
+            userLockedSelection = true;
+            if (convSelect && Array.from(convSelect.options).some((o) => o.value === s.id)) {
+              convSelect.value = s.id;
+            }
+            setActiveTab("history", true);
+            loadDetail(s.id);
+          });
+          card.querySelector('[data-act="rename"]').addEventListener("click", () => {
+            renameTargetId = s.id;
+            renameInput.value = s.title || "";
+            renameMask.classList.add("show");
+            setTimeout(() => renameInput.focus(), 30);
+          });
+          sessionListEl.appendChild(card);
+        });
+      } catch (_e) {
+        sessionListEl.innerHTML = '<div class="empty-tip">暂时连不上本地后端，无法读取会话列表。</div>';
+      }
+    }
+
+    document.querySelectorAll("[data-sscope]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sessionScope = btn.dataset.sscope || "role";
+        document.querySelectorAll("[data-sscope]").forEach((b) =>
+          b.classList.toggle("active", b.dataset.sscope === sessionScope)
+        );
+        loadSessionsTab();
+      });
+    });
+
+    const btnSessNew = document.getElementById("btn-sess-new");
+    const btnSessRefresh = document.getElementById("btn-sess-refresh");
+    if (btnSessNew) {
+      btnSessNew.addEventListener("click", async () => {
+        await fetch(`${BACKEND_HTTP}/api/sessions/new`, { method: "POST" });
+        window.hajimiAPI.showBubble("已开启全新话题，下一句会自动建在当前角色专属项目里~", 3600);
+        loadSessionsTab();
+      });
+    }
+    if (btnSessRefresh) btnSessRefresh.addEventListener("click", () => loadSessionsTab());
+    if (chkMonCrossPersona) {
+      chkMonCrossPersona.addEventListener("change", async () => {
+        await fetch(`${BACKEND_HTTP}/api/sessions/config`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cross_project_persona: chkMonCrossPersona.checked }),
+        });
+      });
+    }
+
+    document.getElementById("rename-cancel").addEventListener("click", () => renameMask.classList.remove("show"));
+    document.getElementById("rename-ok").addEventListener("click", async () => {
+      const title = renameInput.value.trim();
+      if (!renameTargetId || !title) return;
+      const r = await fetch(`${BACKEND_HTTP}/api/sessions/rename`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversation_id: renameTargetId, title }),
+      });
+      const res = await r.json();
+      if (res.ok) {
+        renameMask.classList.remove("show");
+        loadSessionsTab();
+        refreshOverview(true);
+      }
+    });
+    renameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("rename-ok").click();
+      if (e.key === "Escape") renameMask.classList.remove("show");
+    });
+
+    function setActiveTab(tabName, persist = true) {
+      if (!["context", "ledger", "sessions", "history", "logs"].includes(tabName)) return;
+      activeTab = tabName;
+      restoredScrollForKey = "";
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeTab));
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${activeTab}`);
+      });
+      if (persist) {
+        window.hajimiAPI.setMonitorPrefs({ activeTab });
+      }
+      if (activeTab === "logs") {
+        loadRuntimeLogs(true);
+      } else if (activeTab === "sessions") {
+        loadSessionsTab();
+      } else if (activeTab !== "context" && selectedConvId) {
+        loadDetail(selectedConvId);
+      } else {
+        restoreScrollPosition();
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setActiveTab(btn.dataset.tab, true);
+      });
+    });
+
+    btnCap.addEventListener("click", () => {
+      capIdx = (capIdx + 1) % CAPACITIES.length;
+      window.hajimiAPI.setMonitorPrefs({ capIdx });
+      const current = conversations.find((c) => c.conversation_id === selectedConvId);
+      renderContext(current);
+    });
+
+    btnPin.addEventListener("click", () => {
+      isPinned = !isPinned;
+      btnPin.classList.toggle("active", isPinned);
+      const pt = document.getElementById("pin-text"); if (pt) pt.textContent = isPinned ? "置顶" : "未置顶";
+      window.hajimiAPI.setMonitorPinned(isPinned);
+    });
+
+    btnOpenAgy.addEventListener("click", () => {
+      window.hajimiAPI.openAgyWindow();
+    });
+
+    btnClose.addEventListener("click", () => {
+      window.hajimiAPI.closeMonitorWindow();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") window.hajimiAPI.closeMonitorWindow();
+    });
+
+    function startPolling() {
+      stopPolling();
+      refreshOverview(true);
+      if (activeTab === "logs") loadRuntimeLogs(true);
+      if (activeTab === "sessions") loadSessionsTab();
+      pollTimer = setInterval(() => {
+        if (activeTab === "logs") {
+          loadRuntimeLogs(false);
+        } else if (activeTab === "sessions") {
+          loadSessionsTab();
+        } else {
+          refreshOverview(false);
+        }
+      }, 2500);
+    }
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    window.hajimiAPI.onMonitorState((st) => {
+      if (!st) return;
+      if (typeof st.pinned === "boolean") {
+        isPinned = st.pinned;
+        btnPin.classList.toggle("active", isPinned);
+        const pt = document.getElementById("pin-text"); if (pt) pt.textContent = isPinned ? "置顶" : "未置顶";
+      }
+      if (typeof st.capIdx === "number" && st.capIdx >= 0 && st.capIdx < CAPACITIES.length) {
+        capIdx = st.capIdx;
+      }
+      if (st.historyScroll && typeof st.historyScroll === "object") {
+        historyScrollMap = { ...historyScrollMap, ...st.historyScroll };
+      }
+      if (st.activeTab) {
+        setActiveTab(st.activeTab, false);
+      }
+      if (st.visible) {
+        restoredScrollForKey = "";
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    });
+
+    window.hajimiAPI.onSettingsUpdated((prefs) => {
+      if (prefs && prefs.font) window.applyHajimiFont(prefs.font);
+    });
+  </script>
+</body>
+</html>

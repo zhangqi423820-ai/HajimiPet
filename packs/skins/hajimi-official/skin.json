@@ -1,0 +1,39 @@
+{
+  "id": "hajimi-official",
+  "name": "哈基米·星光猫耳 (原版)",
+  "author": "HajimiPet Community",
+  "version": "1.0.3",
+  "description": "三视图标准头身比立绘 + 原版Q版哈基米双形态皮肤包，支持安全留白头部锚点与手绘星光UI",
+  "tray_icon": "tray.ico",
+  "default_mode": "full",
+  "slots": {
+    "full": {
+      "engine": "media",
+      "scale": 1.0,
+      "head_anchor": { "x": 0.77, "y": 0.02 },
+      "states": {
+        "idle": "full/idle.png",
+        "happy": "full/idle.png",
+        "haqi": "full/idle.png",
+        "talking": "full/idle.png",
+        "caring": "full/idle.png",
+        "shy": "full/idle.png",
+        "curious": "full/idle.png"
+      }
+    },
+    "chibi": {
+      "engine": "media",
+      "scale": 1.0,
+      "head_anchor": { "x": 0.84, "y": 0.03 },
+      "states": {
+        "idle": "chibi/idle.webp",
+        "happy": "chibi/idle.webp",
+        "haqi": "chibi/idle.webp",
+        "talking": "chibi/idle.webp",
+        "caring": "chibi/idle.webp",
+        "shy": "chibi/idle.webp",
+        "curious": "chibi/idle.webp"
+      }
+    }
+  }
+}

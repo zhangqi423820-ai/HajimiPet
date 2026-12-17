@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>星光软键盘</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 4px;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--hajimi-font-family, "Microsoft YaHei UI", "Segoe UI", sans-serif);
+    }
+    .kb-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #fffef9 0%, #fdf4ff 100%);
+      border: 2.2px solid #3d2466;
+      border-radius: 16px;
+      box-shadow: 0 8px 22px rgba(45, 22, 82, 0.24), 3px 3px 0 rgba(61, 36, 102, 0.85);
+      overflow: hidden;
+      padding: 6px 8px 8px;
+      gap: 5px;
+    }
+    .kb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 4px 4px;
+      border-bottom: 1.5px dashed rgba(124, 58, 237, 0.28);
+      cursor: move;
+    }
+    .kb-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #3d2466;
+      white-space: nowrap;
+    }
+    .kb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 1.5px solid #3d2466;
+    }
+    .kb-dot.cloud {
+      background: #38bdf8;
+    }
+    .kb-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .kb-pill {
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1.6px solid #3d2466;
+      background: #f5f3ff;
+      color: #4c1d95;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s ease;
+    }
+    .kb-pill:active { transform: scale(0.94); }
+    .kb-pill.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.32);
+    }
+    .kb-pill .ind {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #cbd5e1;
+    }
+    .kb-pill.active .ind {
+      background: #bef264;
+    }
+    .kb-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.6px solid #3d2466;
+      background: #fff1f2;
+      color: #9f1239;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .kb-close:hover { background: #fecdd3; }
+    .kb-close:active { transform: scale(0.92); }
+
+    /* 中文拼音候选条 */
+    .ime-bar {
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.6px solid #d8b4fe;
+    }
+    .ime-buf {
+      min-width: 48px;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 800;
+      color: #7c3aed;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #f5f3ff;
+      flex-shrink: 0;
+    }
+    .ime-cands {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow: hidden;
+    }
+    .ime-cand {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1.4px solid #c4b5fd;
+      background: #faf5ff;
+      color: #2b1846;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .ime-cand:first-child {
+      background: #ede9fe;
+      border-color: #7c3aed;
+    }
+    .ime-cand:hover {
+      background: #7c3aed;
+      color: #ffffff;
+      border-color: #3d2466;
+    }
+    .ime-cand:active { transform: scale(0.94); }
+    .ime-cand .num {
+      font-size: 10px;
+      opacity: 0.65;
+      margin-right: 3px;
+    }
+    .ime-pager {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    .ime-pg-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.4px solid #3d2466;
+      background: #fffef9;
+      color: #3d2466;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ime-pg-btn:disabled { opacity: 0.35; cursor: default; }
+    .ime-hint {
+      font-size: 11px;
+      color: #7c6f93;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 按键区 */
+    .kb-rows {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .kb-row {
+      display: flex;
+      gap: 4px;
+      flex: 1;
+    }
+    .kb-key {
+      flex: 1;
+      min-width: 0;
+      border-radius: 9px;
+      border: 1.7px solid #3d2466;
+      background: #ffffff;
+      color: #2b1846;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 0 rgba(61, 36, 102, 0.78);
+      transition: transform 0.08s ease, background 0.12s ease;
+      padding: 0 4px;
+    }
+    .kb-key:hover { background: #fdf2f8; }
+    .kb-key:active {
+      transform: translateY(1.5px) scale(0.95);
+      box-shadow: 0 0 0 rgba(61, 36, 102, 0.78);
+    }
+    .kb-key.fn {
+      background: #ede9fe;
+      color: #4c1d95;
+      font-size: 11.5px;
+    }
+    .kb-key.fn.active {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+    }
+    .kb-key.primary {
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      color: #ffffff;
+      font-size: 12px;
+    }
+    .kb-key.w15 { flex: 1.55; }
+    .kb-key.w2 { flex: 2.1; }
+    .kb-key.w3 { flex: 3.4; }
+  </style>
+</head>
+<body>
+  <div class="kb-shell">
+    <div id="kb-drag-bar" class="kb-top" title="按住此处拖动软键盘位置">
+      <div class="kb-brand">
+        <span id="kb-net-dot" class="kb-dot"></span>
+        <span id="kb-title">星光软键盘 · 本地中文</span>
+      </div>
+      <div class="kb-top-actions">
+        <button id="btn-lang" type="button" class="kb-pill active" title="切换中文拼音与英文输入">
+          <span class="ind"></span><span id="lbl-lang">中</span>
+        </button>
+        <button id="btn-sym" type="button" class="kb-pill" title="切换数字与常用符号面板">
+          <span class="ind"></span><span>123/符</span>
+        </button>
+        <button id="btn-kb-close" type="button" class="kb-close" title="收起软键盘">×</button>
+      </div>
+    </div>
+
+    <div class="ime-bar">
+      <span id="ime-buf" class="ime-buf">拼音</span>
+      <div id="ime-cands" class="ime-cands">
+        <span class="ime-hint">点击字母拼中文，点候选词直接上屏</span>
+      </div>
+      <div class="ime-pager">
+        <button id="btn-pg-prev" type="button" class="ime-pg-btn" disabled title="上一页候选">&lt;</button>
+        <button id="btn-pg-next" type="button" class="ime-pg-btn" disabled title="下一页候选">&gt;</button>
+      </div>
+    </div>
+
+    <div id="kb-rows" class="kb-rows"></div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+    const kbRows = document.getElementById("kb-rows");
+    const imeBufEl = document.getElementById("ime-buf");
+    const imeCandsEl = document.getElementById("ime-cands");
+    const btnPgPrev = document.getElementById("btn-pg-prev");
+    const btnPgNext = document.getElementById("btn-pg-next");
+    const btnLang = document.getElementById("btn-lang");
+    const lblLang = document.getElementById("lbl-lang");
+    const btnSym = document.getElementById("btn-sym");
+    const btnClose = document.getElementById("btn-kb-close");
+    const kbNetDot = document.getElementById("kb-net-dot");
+    const kbTitle = document.getElementById("kb-title");
+    const dragBar = document.getElementById("kb-drag-bar");
+
+    let mode = "zh"; // "zh" | "en"
+    let symPage = false;
+    let shiftOn = false;
+    let pinyinBuf = "";
+    let candidates = [];
+    let pageIdx = 0;
+    const PAGE_SIZE = 7;
+    let queryTimer = null;
+
+    let cloudPinyin = false;
+    let cloudPreset = "google_cn";
+    let cloudUrl = "";
+
+    const ALPHA_ROWS = [
+      ["q","w","e","r","t","y","u","i","o","p"],
+      ["a","s","d","f","g","h","j","k","l"],
+      ["SHIFT","z","x","c","v","b","n","m","BACKSPACE"],
+      ["SYM","COMMA","SPACE","DOT","ENTER"],
+    ];
+
+    const SYM_ROWS = [
+      ["1","2","3","4","5","6","7","8","9","0"],
+      ["，","。","？","！","、","：","；","“","”"],
+      ["（","）","@","#","/","\\","-","_","BACKSPACE"],
+      ["ABC","~","SPACE","……","ENTER"],
+    ];
+
+    function syncTitle(sourceTag) {
+      if (mode === "en") {
+        kbTitle.textContent = "星光软键盘 · 英文模式";
+        kbNetDot.classList.remove("cloud");
+        return;
+      }
+      if (cloudPinyin && sourceTag === "cloud") {
+        kbTitle.textContent = "星光软键盘 · 云联想已生效";
+        kbNetDot.classList.add("cloud");
+      } else if (cloudPinyin && sourceTag === "local_fallback") {
+        kbTitle.textContent = "星光软键盘 · 离线兜底中";
+        kbNetDot.classList.remove("cloud");
+      } else if (cloudPinyin) {
+        kbTitle.textContent = "星光软键盘 · 云+本地中文";
+        kbNetDot.classList.add("cloud");
+      } else {
+        kbTitle.textContent = "星光软键盘 · 离线中文";
+        kbNetDot.classList.remove("cloud");
+      }
+    }
+
+    function sendAction(action) {
+      if (window.hajimiAPI && window.hajimiAPI.sendSoftKeyboardAction) {
+        window.hajimiAPI.sendSoftKeyboardAction(action);
+      }
+    }
+
+    function commitCandidate(word) {
+      if (!word) return;
+      sendAction({ type: "insert", text: word });
+      pinyinBuf = "";
+      candidates = [];
+      pageIdx = 0;
+      renderImeBar();
+    }
+
+    function renderImeBar() {
+      imeBufEl.textContent = pinyinBuf || (mode === "zh" ? "拼音" : "EN");
+      imeCandsEl.innerHTML = "";
+      if (!pinyinBuf) {
+        const hint = document.createElement("span");
+        hint.className = "ime-hint";
+        hint.textContent = mode === "zh"
+          ? "点击字母拼中文，点候选词或空格上屏"
+          : "当前为英文直输模式，点击直接上屏";
+        imeCandsEl.appendChild(hint);
+        btnPgPrev.disabled = true;
+        btnPgNext.disabled = true;
+        return;
+      }
+
+      const start = pageIdx * PAGE_SIZE;
+      const slice = candidates.slice(start, start + PAGE_SIZE);
+      if (slice.length === 0) {
+        const rawBtn = document.createElement("button");
+        rawBtn.type = "button";
+        rawBtn.className = "ime-cand";
+        rawBtn.textContent = pinyinBuf;
+        rawBtn.addEventListener("click", () => commitCandidate(pinyinBuf));
+        imeCandsEl.appendChild(rawBtn);
+      } else {
+        slice.forEach((word, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "ime-cand";
+          b.innerHTML = `<span class="num">${i + 1}</span><span></span>`;
+          b.querySelectorAll("span")[1].textContent = word;
+          b.addEventListener("click", () => commitCandidate(word));
+          imeCandsEl.appendChild(b);
+        });
+      }
+      btnPgPrev.disabled = pageIdx <= 0;
+      btnPgNext.disabled = start + PAGE_SIZE >= candidates.length;
+    }
+
+    async function fetchPinyinCandidates(q) {
+      if (!q) {
+        candidates = [];
+        pageIdx = 0;
+        renderImeBar();
+        return;
+      }
+      // 第 1 步：0 延迟秒出本地词库候选（彻底消除等待卡顿）
+      let localList = [];
+      try {
+        const localParams = new URLSearchParams({ q, cloud: "false", mode: "local" });
+        const respLocal = await fetch(`${BACKEND_HTTP}/api/input/pinyin?${localParams.toString()}`);
+        if (respLocal.ok) {
+          const dataLocal = await respLocal.json();
+          if (q !== pinyinBuf) return;
+          localList = Array.isArray(dataLocal.candidates) ? dataLocal.candidates : [];
+          candidates = localList;
+          pageIdx = 0;
+          syncTitle(cloudPinyin ? "local" : "local");
+          renderImeBar();
+        }
+      } catch (err) {
+        console.error("软键盘本地拼音查询失败:", err);
+      }
+
+      // 第 2 步：若开启云端联想，后台异步请求国内直连云拼音并置顶补全
+      if (!cloudPinyin) return;
+      try {
+        const cloudParams = new URLSearchParams({
+          q,
+          cloud: "true",
+          mode: "cloud",
+          preset: cloudPreset || "google_cn",
+          url: cloudUrl || "",
+        });
+        const respCloud = await fetch(`${BACKEND_HTTP}/api/input/pinyin?${cloudParams.toString()}`);
+        if (!respCloud.ok) throw new Error(`HTTP ${respCloud.status}`);
+        const dataCloud = await respCloud.json();
+        if (q !== pinyinBuf) return;
+        const cloudList = Array.isArray(dataCloud.candidates) ? dataCloud.candidates : [];
+        if (cloudList.length > 0 && dataCloud.source === "cloud") {
+          const merged = [];
+          const seen = new Set();
+          for (const w of cloudList.concat(localList)) {
+            if (!seen.has(w)) {
+              seen.add(w);
+              merged.push(w);
+            }
+          }
+          candidates = merged.slice(0, 24);
+          pageIdx = 0;
+          syncTitle("cloud");
+          renderImeBar();
+        } else {
+          syncTitle("local_fallback");
+        }
+      } catch (err) {
+        console.error("软键盘云拼音异步补全失败:", err);
+        if (q === pinyinBuf) syncTitle("local_fallback");
+      }
+    }
+
+    function schedulePinyinQuery() {
+      clearTimeout(queryTimer);
+      queryTimer = setTimeout(() => fetchPinyinCandidates(pinyinBuf), 35);
+    }
+
+    function handleKey(code) {
+      if (code === "SHIFT") {
+        shiftOn = !shiftOn;
+        renderKeys();
+        return;
+      }
+      if (code === "SYM") {
+        symPage = true;
+        btnSym.classList.add("active");
+        renderKeys();
+        return;
+      }
+      if (code === "ABC") {
+        symPage = false;
+        btnSym.classList.remove("active");
+        renderKeys();
+        return;
+      }
+      if (code === "BACKSPACE") {
+        if (pinyinBuf.length > 0) {
+          pinyinBuf = pinyinBuf.slice(0, -1);
+          if (!pinyinBuf) {
+            candidates = [];
+            pageIdx = 0;
+            renderImeBar();
+          } else {
+            renderImeBar();
+            schedulePinyinQuery();
+          }
+        } else {
+          sendAction({ type: "backspace" });
+        }
+        return;
+      }
+      if (code === "SPACE") {
+        if (pinyinBuf) {
+          commitCandidate(candidates[0] || pinyinBuf);
+        } else {
+          sendAction({ type: "insert", text: " " });
+        }
+        return;
+      }
+      if (code === "ENTER") {
+        if (pinyinBuf) {
+          commitCandidate(pinyinBuf);
+        } else {
+          sendAction({ type: "enter" });
+        }
+        return;
+      }
+      if (code === "COMMA") {
+        if (pinyinBuf) commitCandidate(candidates[0] || pinyinBuf);
+        sendAction({ type: "insert", text: mode === "zh" ? "，" : "," });
+        return;
+      }
+      if (code === "DOT") {
+        if (pinyinBuf) commitCandidate(candidates[0] || pinyinBuf);
+        sendAction({ type: "insert", text: mode === "zh" ? "。" : "." });
+        return;
+      }
+
+      if (!symPage && mode === "zh" && /^[a-z]$/.test(code) && !shiftOn) {
+        if (pinyinBuf.length < 24) {
+          pinyinBuf += code;
+          renderImeBar();
+          schedulePinyinQuery();
+        }
+        return;
+      }
+
+      let outChar = code;
+      if (!symPage && /^[a-z]$/.test(code) && shiftOn) {
+        outChar = code.toUpperCase();
+        shiftOn = false;
+        renderKeys();
+      }
+      if (pinyinBuf) {
+        commitCandidate(candidates[0] || pinyinBuf);
+      }
+      sendAction({ type: "insert", text: outChar });
+    }
+
+    function renderKeys() {
+      kbRows.innerHTML = "";
+      const layout = symPage ? SYM_ROWS : ALPHA_ROWS;
+      layout.forEach((row) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "kb-row";
+        row.forEach((code) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kb-key";
+          let label = code;
+          if (code === "SHIFT") {
+            label = "大写";
+            btn.classList.add("fn", "w15");
+            if (shiftOn) btn.classList.add("active");
+          } else if (code === "BACKSPACE") {
+            label = "退格";
+            btn.classList.add("fn", "w15");
+          } else if (code === "SYM") {
+            label = "123";
+            btn.classList.add("fn", "w15");
+          } else if (code === "ABC") {
+            label = "返回";
+            btn.classList.add("fn", "w15");
+          } else if (code === "SPACE") {
+            label = pinyinBuf ? "选首词" : "空格";
+            btn.classList.add("w3");
+          } else if (code === "ENTER") {
+            label = "发送";
+            btn.classList.add("primary", "w2");
+          } else if (code === "COMMA") {
+            label = mode === "zh" ? "，" : ",";
+          } else if (code === "DOT") {
+            label = mode === "zh" ? "。" : ".";
+          } else if (!symPage && shiftOn && /^[a-z]$/.test(code)) {
+            label = code.toUpperCase();
+          }
+          btn.textContent = label;
+          btn.addEventListener("click", () => handleKey(code));
+          rowEl.appendChild(btn);
+        });
+        kbRows.appendChild(rowEl);
+      });
+    }
+
+    btnLang.addEventListener("click", () => {
+      if (pinyinBuf) commitCandidate(pinyinBuf);
+      mode = mode === "zh" ? "en" : "zh";
+      lblLang.textContent = mode === "zh" ? "中" : "英";
+      btnLang.classList.toggle("active", mode === "zh");
+      syncTitle("local");
+      renderImeBar();
+      renderKeys();
+    });
+
+    btnSym.addEventListener("click", () => {
+      symPage = !symPage;
+      btnSym.classList.toggle("active", symPage);
+      renderKeys();
+    });
+
+    btnPgPrev.addEventListener("click", () => {
+      if (pageIdx > 0) {
+        pageIdx -= 1;
+        renderImeBar();
+      }
+    });
+
+    btnPgNext.addEventListener("click", () => {
+      if ((pageIdx + 1) * PAGE_SIZE < candidates.length) {
+        pageIdx += 1;
+        renderImeBar();
+      }
+    });
+
+    btnClose.addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.closeSoftKeyboard) {
+        window.hajimiAPI.closeSoftKeyboard();
+      }
+    });
+
+    // 顶部拖拽栏（因为窗口 focusable: false，采用 IPC 坐标平滑拖动）
+    let kbDragging = false;
+    dragBar.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.target.closest("button")) return;
+      kbDragging = true;
+      if (window.hajimiAPI && window.hajimiAPI.softKeyboardDragStart) {
+        window.hajimiAPI.softKeyboardDragStart();
+      }
+    });
+    window.addEventListener("mousemove", () => {
+      if (!kbDragging) return;
+      if (window.hajimiAPI && window.hajimiAPI.softKeyboardDragMove) {
+        window.hajimiAPI.softKeyboardDragMove();
+      }
+    });
+    window.addEventListener("mouseup", () => {
+      if (!kbDragging) return;
+      kbDragging = false;
+      if (window.hajimiAPI && window.hajimiAPI.softKeyboardDragEnd) {
+        window.hajimiAPI.softKeyboardDragEnd();
+      }
+    });
+
+    function applyPrefs(prefs) {
+      if (!prefs) return;
+      if (prefs.font && window.applyHajimiFont) window.applyHajimiFont(prefs.font);
+      const sk = prefs.inputHub && prefs.inputHub.softKeyboard ? prefs.inputHub.softKeyboard : {};
+      cloudPinyin = Boolean(sk.cloudPinyin);
+      cloudPreset = (!sk.cloudPreset || sk.cloudPreset === "google_input_tools") ? "google_cn" : sk.cloudPreset;
+      cloudUrl = sk.cloudUrl || "";
+      syncTitle("local");
+    }
+
+    if (window.hajimiAPI && window.hajimiAPI.onSettingsUpdated) {
+      window.hajimiAPI.onSettingsUpdated(applyPrefs);
+    }
+    if (window.hajimiAPI && window.hajimiAPI.getInitialState) {
+      window.hajimiAPI.getInitialState().then(applyPrefs).catch((err) => {
+        console.error("软键盘读取初始设置失败:", err);
+      });
+    }
+
+    syncTitle("local");
+    renderImeBar();
+    renderKeys();
+  </script>
+</body>
+</html>

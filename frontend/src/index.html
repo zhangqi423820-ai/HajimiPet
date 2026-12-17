@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>哈基米桌宠</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 悬停快捷按钮已物理拆分至独立永不穿透子窗 dock.html，主窗不再挂载旧 DOM -->
+
+    <!-- 当前会话漫画思考云朵图标（默认仅显轻巧漫画思考泡泡贴近脑袋左上方，悬停向左展开显示思考中与计时） -->
+    <button id="work-badge" type="button" class="work-badge ui-interactive hidden" title="思考中，点击去 AGY 查看">
+      <span id="work-badge-tip" class="work-badge-tip">思考中</span>
+      <svg class="work-badge-cloud" viewBox="0 0 48 44" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="thinkCloudFill" x1="10%" y1="5%" x2="90%" y2="95%">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="60%" stop-color="#f7efff"/>
+            <stop offset="100%" stop-color="#fce7f3"/>
+          </linearGradient>
+          <linearGradient id="thinkCloudWarn" x1="10%" y1="5%" x2="90%" y2="95%">
+            <stop offset="0%" stop-color="#fffdf5"/>
+            <stop offset="100%" stop-color="#fef3c7"/>
+          </linearGradient>
+        </defs>
+        <path class="cloud-body" d="M13.5 29 C8.2 29 4.5 25.4 4.5 20.6 C4.5 16.5 7.4 13.1 11.4 12.4 C12.8 7.5 17.4 4.2 23 4.2 C28.2 4.2 32.5 7.1 34.1 11.3 C38.5 11.8 41.8 15.2 41.8 19.6 C41.8 24.8 37.7 29 32.2 29 Z"
+              fill="url(#thinkCloudFill)" stroke="#3d2466" stroke-width="2.3" stroke-linejoin="round"/>
+        <circle class="think-dot d1" cx="16.5" cy="18.2" r="2.3" fill="#7c3aed"/>
+        <circle class="think-dot d2" cx="23.2" cy="18.2" r="2.3" fill="#a855f7"/>
+        <circle class="think-dot d3" cx="29.9" cy="18.2" r="2.3" fill="#ec4899"/>
+        <circle class="cloud-trail" cx="35.8" cy="34.2" r="3.1" fill="#faf4ff" stroke="#3d2466" stroke-width="2"/>
+        <circle class="cloud-trail" cx="42.2" cy="39.4" r="1.9" fill="#fdf2f8" stroke="#3d2466" stroke-width="1.8"/>
+      </svg>
+    </button>
+
+    <!-- 手账未读 / 待审批常驻漫画小徽章（零遮挡立绘外侧兜底，点击直达手账对应页签） -->
+    <button id="journal-badge" type="button" class="journal-badge ui-interactive hidden" title="她的手账有新动态，点击查看">
+      <span id="journal-badge-tip" class="journal-badge-tip">手账有新内容</span>
+      <svg class="journal-badge-icon" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="journalBookFill" x1="10%" y1="6%" x2="90%" y2="94%">
+            <stop offset="0%" stop-color="#fff8fe"/>
+            <stop offset="55%" stop-color="#fce7f3"/>
+            <stop offset="100%" stop-color="#e9d5ff"/>
+          </linearGradient>
+        </defs>
+        <rect x="9" y="7" width="27" height="32" rx="6" fill="url(#journalBookFill)" stroke="#3d2466" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M15 8 V38" stroke="#3d2466" stroke-width="2" stroke-linecap="round"/>
+        <path d="M19.5 16 H31 M19.5 22.5 H29.5 M19.5 29 H26.5" stroke="#9d174d" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <span id="journal-badge-num" class="journal-badge-num">1</span>
+    </button>
+
+    <!-- 引擎一：透明图片 / WebM 动画舞台（在充裕透明画布内按 scale 丝滑缩放，永不裁切） -->
+    <div id="media-stage" class="hidden">
+      <img id="media-img" class="pet-media breathing hidden" draggable="false" alt="Hajimi" />
+      <video id="media-video" class="pet-media hidden" autoplay loop muted playsinline></video>
+    </div>
+
+    <!-- 引擎二：官方 Cubism 5 原生 WebGL 三层舞台（背景层 -> Live2D 画布 -> 按键手部层） -->
+    <div id="l2d-stage" class="hidden">
+      <img id="l2d-bg-img" class="l2d-overlay-img hidden" draggable="false" alt="" />
+      <canvas id="live2d-canvas"></canvas>
+      <img id="l2d-hand-img" class="l2d-overlay-img hidden" draggable="false" alt="" />
+    </div>
+
+    <!-- 悬停肉身部位视觉小标签（纯展示、绝对不拦截鼠标穿透） -->
+    <div id="hover-part-badge" class="hover-part-badge hidden" aria-hidden="true"></div>
+  </div>
+
+  <script src="../../assets/core/live2dcubismcore.min.js"></script>
+  <script src="./live2d-cubism5.bundle.js"></script>
+  <script src="./font-loader.js"></script>
+  <script src="./avatar-profile.js"></script>
+  <script src="./avatar-director.js"></script>
+  <script src="./renderer.js"></script>
+</body>
+</html>

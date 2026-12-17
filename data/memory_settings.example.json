@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "mode": "agent_primary",
+  "ollama_enabled": false,
+  "ollama_url": "http://127.0.0.1:11434",
+  "ollama_model": "",
+  "authorized_project_ids": [],
+  "auto_sync_workspace_memory": true
+}

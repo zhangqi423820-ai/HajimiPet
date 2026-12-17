@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>任务笔记 · 常驻任务</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: transparent;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #2b1846;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(147, 51, 234, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(147, 51, 234, 0.5); }
+
+    .frame { width: 100%; height: 100%; padding: 8px; display: flex; }
+    .panel {
+      position: relative; width: 100%; height: 100%;
+      background: linear-gradient(160deg, #ffffff 0%, #fcf8ff 58%, #fff6fb 100%);
+      border: 2.5px solid #3d2466; border-radius: 22px;
+      box-shadow: 0 12px 28px rgba(61, 36, 102, 0.24), 4px 5px 0 rgba(61, 36, 102, 0.85);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px 9px; border-bottom: 1.5px dashed rgba(61, 36, 102, 0.25);
+      -webkit-app-region: drag;
+    }
+    .title-wrap { display: flex; align-items: center; gap: 8px; }
+    .title-text { font-size: 14px; font-weight: 700; color: #2b1846; }
+    .title-pill {
+      font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      border: 1.5px solid #059669; background: #ecfdf5; color: #065f46;
+    }
+    .head-actions { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
+    .icon-pill {
+      display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px;
+      border-radius: 999px; border: 1.8px solid #3d2466; background: #ffffff;
+      color: #3d2466; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.78);
+    }
+    .icon-pill.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+    }
+    .icon-pill.close-btn { width: 26px; padding: 0; justify-content: center; }
+    .icon-pill svg { width: 13px; height: 13px; }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px 8px; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pill-btn {
+      padding: 4px 11px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: #ffffff; color: #3d2466; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .pill-btn.active {
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 12px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+      box-shadow: 1.5px 2px 0 rgba(61, 36, 102, 0.85);
+    }
+    .btn-secondary {
+      padding: 5px 11px; border-radius: 999px; border: 1.8px solid #3d2466;
+      background: #ffffff; color: #3d2466; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .mini-chip-btn {
+      padding: 3px 9px; border-radius: 999px; border: 1.5px solid #3d2466;
+      background: #ffffff; color: #3d2466; font-size: 10.8px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .mini-input, .mini-select {
+      border-radius: 10px; border: 1.6px solid #3d2466; padding: 5px 9px;
+      font-family: inherit; font-size: 12px; color: #2b1846; background: #ffffff; outline: none;
+    }
+    .field-textarea {
+      width: 100%; min-height: 76px; resize: vertical; border-radius: 12px;
+      border: 1.8px solid #3d2466; padding: 8px 10px; font-family: inherit;
+      font-size: 12px; line-height: 1.55; color: #2b1846; background: #ffffff; outline: none;
+      user-select: text;
+    }
+    .mini-input { user-select: text; }
+
+    .editor-box {
+      display: none; flex-direction: column; gap: 8px;
+      margin: 0 14px 10px; padding: 11px 12px; border-radius: 16px;
+      border: 2px solid #9333ea; background: #fdfaff;
+      box-shadow: 2px 3px 0 rgba(61, 36, 102, 0.14);
+    }
+    .editor-box.open { display: flex; }
+    .form-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .form-label { font-size: 11.5px; font-weight: 700; color: #4c1d95; }
+
+    .switch-wrap { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .comic-toggle {
+      position: relative; width: 34px; height: 19px; border-radius: 999px;
+      border: 1.8px solid #3d2466; background: #e9e0f5; transition: background 0.16s ease;
+      display: inline-block; flex-shrink: 0;
+    }
+    .comic-toggle::after {
+      content: ""; position: absolute; top: 1.5px; left: 2px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #ffffff; border: 1.5px solid #3d2466; transition: transform 0.16s ease;
+    }
+    .comic-toggle.on { background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); }
+    .comic-toggle.on::after { transform: translateX(14px); }
+
+    .list-wrap {
+      flex: 1; overflow-y: auto; padding: 2px 14px 16px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .task-card {
+      padding: 11px 13px; border-radius: 15px; border: 1.8px solid #3d2466;
+      background: #ffffff; box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.14);
+      display: flex; flex-direction: column; gap: 6px;
+      transition: opacity 0.16s ease, background 0.16s ease;
+    }
+    .task-card.paused { opacity: 0.72; background: #faf8fc; border-style: dashed; }
+    .task-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .task-title-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .task-title { font-size: 12.8px; font-weight: 700; color: #2b1846; }
+    .tag-chip {
+      font-size: 10.2px; font-weight: 600; padding: 1.5px 7px; border-radius: 999px;
+      border: 1.3px solid #3d2466; background: #f5f0ff; color: #4c1d95;
+    }
+    .tag-chip.task-on { background: #ecfdf5; color: #065f46; border-color: #059669; }
+    .tag-chip.task-off { background: #f3f0f7; color: #7c6899; border-color: #b7a8cc; }
+    .task-body {
+      font-size: 12.2px; line-height: 1.62; color: #3d2466;
+      white-space: pre-wrap; word-break: break-word; user-select: text;
+    }
+    .task-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 10.5px; color: #7c6899;
+    }
+    .empty-state {
+      margin: 24px 8px; padding: 18px 16px; border-radius: 16px;
+      border: 1.6px dashed rgba(61, 36, 102, 0.35); background: #fdfaff;
+      color: #6b558a; font-size: 12px; line-height: 1.75; text-align: center;
+    }
+    .toast {
+      position: absolute; left: 50%; bottom: 14px;
+      transform: translateX(-50%) translateY(8px);
+      padding: 5px 13px; border-radius: 999px; border: 2px solid #3d2466;
+      background: linear-gradient(135deg, #9333ea 0%, #db2777 100%); color: #ffffff;
+      font-size: 11.5px; font-weight: 600; box-shadow: 2px 2.5px 0 rgba(61, 36, 102, 0.85);
+      opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease;
+      white-space: nowrap; z-index: 40;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  
+    /* 全局四原则增强：激活态双重视觉编码（亮绿状态指示灯 + 按压微回弹） */
+    .icon-pill:active, .pill-btn:active, .tab-btn:active, .comic-toggle:active {
+      transform: scale(0.94) !important;
+    }
+    .icon-pill.active::before {
+      content: "";
+      display: inline-block;
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 50%;
+      background: #bef264;
+      margin-right: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 0 1.2px rgba(61, 36, 102, 0.45);
+    }
+</style>
+</head>
+<body>
+  <div class="frame">
+    <div class="panel">
+      <div class="header">
+        <div class="title-wrap">
+          <span class="title-text">任务笔记</span>
+          <span id="active-pill" class="title-pill">生效中 0</span>
+        </div>
+        <div class="head-actions">
+          <button id="btn-pin" class="icon-pill active">
+            <span id="pin-label">置顶</span>
+          </button>
+          <button id="btn-close" class="icon-pill close-btn" aria-label="关闭">
+            <svg viewBox="0 0 20 20" fill="none">
+              <path d="M5.5 5.5 L14.5 14.5 M14.5 5.5 L5.5 14.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filter-group">
+          <button class="pill-btn active" data-filter="all">全部</button>
+          <button class="pill-btn" data-filter="enabled">生效中</button>
+          <button class="pill-btn" data-filter="paused">已暂停</button>
+        </div>
+        <button id="btn-add" class="btn-primary">+ 新建常驻任务</button>
+      </div>
+
+      <div id="editor-box" class="editor-box">
+        <input id="f-title" class="mini-input" maxlength="60" placeholder="任务标题（选填，例如：晚上催我早睡 / 提醒喝水）" style="width:100%;" />
+        <textarea id="f-content" class="field-textarea" placeholder="写下你希望角色长期记住并常驻执行的任务或约定……打开开关后每次对话自动生效，随时可暂停。"></textarea>
+        <div class="form-row">
+          <span class="form-label">生效范围：</span>
+          <button type="button" id="scope-global-btn" class="pill-btn active">全部角色</button>
+          <select id="scope-char-select" class="mini-select">
+            <option value="">或指定某角色...</option>
+          </select>
+        </div>
+        <div class="form-row" style="justify-content:space-between;">
+          <label class="switch-wrap" id="wrap-enabled" style="font-size:11.5px;">
+            <span id="toggle-enabled" class="comic-toggle on"></span>
+            <span id="enabled-label">保存后立即开启常驻</span>
+          </label>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-cancel" class="btn-secondary">取消</button>
+            <button id="btn-save" class="btn-primary">保存任务</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="list-wrap" class="list-wrap"></div>
+      <div id="toast" class="toast"></div>
+    </div>
+  </div>
+
+  <script src="./font-loader.js"></script>
+  <script>
+    const BACKEND_HTTP = "http://127.0.0.1:8765";
+    const listWrapEl = document.getElementById("list-wrap");
+    const activePillEl = document.getElementById("active-pill");
+    const btnPin = document.getElementById("btn-pin");
+    const pinLabel = document.getElementById("pin-label");
+    const btnClose = document.getElementById("btn-close");
+    const btnAdd = document.getElementById("btn-add");
+    const editorBox = document.getElementById("editor-box");
+    const fTitle = document.getElementById("f-title");
+    const fContent = document.getElementById("f-content");
+    const scopeGlobalBtn = document.getElementById("scope-global-btn");
+    const scopeCharSelect = document.getElementById("scope-char-select");
+    const wrapEnabled = document.getElementById("wrap-enabled");
+    const toggleEnabled = document.getElementById("toggle-enabled");
+    const enabledLabel = document.getElementById("enabled-label");
+    const btnCancel = document.getElementById("btn-cancel");
+    const btnSave = document.getElementById("btn-save");
+    const toastEl = document.getElementById("toast");
+
+    let isPinned = true;
+    let tasks = [];
+    let characters = [];
+    let currentFilter = "all";
+    let editingId = null;
+    let formScope = "global";
+    let formEnabled = true;
+    let pendingDeleteId = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      clearTimeout(toastTimer);
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function scopeLabel(scope) {
+      if (!scope || scope === "global") return "全部角色";
+      const cid = scope.replace(/^character:/, "");
+      const hit = characters.find((c) => c.id === cid);
+      return hit ? `仅 ${hit.name}` : "指定角色";
+    }
+    function syncPinUi() {
+      btnPin.classList.toggle("active", isPinned);
+      pinLabel.textContent = isPinned ? "置顶" : "未置顶";
+    }
+    function syncFormUi() {
+      const isGlobal = formScope === "global";
+      scopeGlobalBtn.classList.toggle("active", isGlobal);
+      scopeCharSelect.value = isGlobal ? "" : formScope;
+      toggleEnabled.classList.toggle("on", formEnabled);
+      enabledLabel.textContent = formEnabled ? "保存后立即开启常驻" : "先存为暂停状态";
+    }
+    function openEditor(item = null) {
+      editingId = item ? item.id : null;
+      fTitle.value = item ? (item.title || "") : "";
+      fContent.value = item ? (item.content || "") : "";
+      formScope = (item && item.scope) || "global";
+      formEnabled = item ? Boolean(item.enabled) : true;
+      syncFormUi();
+      btnSave.textContent = editingId ? "保存修改" : "保存任务";
+      editorBox.classList.add("open");
+      setTimeout(() => fContent.focus(), 40);
+    }
+    function closeEditor() {
+      editingId = null;
+      editorBox.classList.remove("open");
+    }
+
+    function renderList() {
+      const activeCnt = tasks.filter((t) => Boolean(t.enabled)).length;
+      activePillEl.textContent = `生效中 ${activeCnt}`;
+      const list = tasks.filter((t) => {
+        if (currentFilter === "enabled") return Boolean(t.enabled);
+        if (currentFilter === "paused") return !Boolean(t.enabled);
+        return true;
+      });
+      if (!list.length) {
+        const msg = tasks.length === 0
+          ? "这里是你自己的常驻任务笔记。写下想让角色一直记着执行的约定、提醒或常驻指令，打开开关就生效，不需要时随时关掉。"
+          : (currentFilter === "enabled" ? "目前没有开启中的常驻任务。" : "目前没有已暂停的任务。");
+        listWrapEl.innerHTML = `<div class="empty-state">${msg}</div>`;
+        return;
+      }
+      listWrapEl.innerHTML = list.map((t) => {
+        const isOn = Boolean(t.enabled);
+        const confirmDel = pendingDeleteId === t.id;
+        const ts = t.updated_at ? new Date(t.updated_at * 1000).toLocaleString("zh-CN", { hour12: false }) : "";
+        return `
+          <div class="task-card ${isOn ? "" : "paused"}">
+            <div class="task-head">
+              <div class="task-title-wrap">
+                ${t.title ? `<span class="task-title">${escapeHtml(t.title)}</span>` : ""}
+                <span class="tag-chip ${isOn ? "task-on" : "task-off"}">${isOn ? "常驻生效中" : "已暂停"}</span>
+                <span class="tag-chip">${escapeHtml(scopeLabel(t.scope))}</span>
+              </div>
+              <label class="switch-wrap" data-act="toggle" data-id="${escapeHtml(t.id)}">
+                <span class="comic-toggle ${isOn ? "on" : ""}"></span>
+              </label>
+            </div>
+            <div class="task-body">${escapeHtml(t.content)}</div>
+            <div class="task-foot">
+              <span>${ts ? `更新于 ${ts}` : ""}</span>
+              <div style="display:flex;gap:5px;">
+                <button class="mini-chip-btn" data-act="edit" data-id="${escapeHtml(t.id)}">编辑</button>
+                <button class="mini-chip-btn" style="${confirmDel ? "background:#db2777;color:#fff;border-color:#9d174d;" : "color:#be123c;"}" data-act="delete" data-id="${escapeHtml(t.id)}">${confirmDel ? "确认删除" : "删除"}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listWrapEl.querySelectorAll("[data-act]").forEach((el) => {
+        el.addEventListener("click", async () => {
+          const act = el.getAttribute("data-act");
+          const id = el.getAttribute("data-id");
+          const item = tasks.find((x) => x.id === id);
+          if (!item) return;
+          if (act === "toggle") {
+            const next = !Boolean(item.enabled);
+            try {
+              const r = await fetch(`${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ enabled: next }),
+              });
+              const d = await r.json();
+              if (d.ok && d.task_note) {
+                const idx = tasks.findIndex((x) => x.id === id);
+                if (idx >= 0) tasks[idx] = d.task_note;
+                renderList();
+                showToast(next ? "已开启常驻生效" : "已暂停该常驻任务");
+              }
+            } catch (_e) { showToast("操作失败，请检查后台连接"); }
+          } else if (act === "edit") {
+            pendingDeleteId = null;
+            openEditor(item);
+          } else if (act === "delete") {
+            if (pendingDeleteId !== id) {
+              pendingDeleteId = id;
+              renderList();
+              return;
+            }
+            pendingDeleteId = null;
+            try {
+              const r = await fetch(`${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+              const d = await r.json();
+              if (d.ok) {
+                tasks = tasks.filter((x) => x.id !== id);
+                renderList();
+                showToast("已删除该条任务");
+              }
+            } catch (_e) { showToast("删除失败"); }
+          }
+        });
+      });
+    }
+
+    async function loadAll() {
+      try {
+        const [rTasks, rMem] = await Promise.all([
+          fetch(`${BACKEND_HTTP}/api/task-notes`),
+          fetch(`${BACKEND_HTTP}/api/memories`),
+        ]);
+        const dTasks = await rTasks.json();
+        const dMem = await rMem.json();
+        tasks = dTasks.task_notes || [];
+        characters = dMem.characters || [];
+        const prev = scopeCharSelect.value;
+        scopeCharSelect.innerHTML = `<option value="">或指定某角色...</option>` +
+          characters.map((c) => `<option value="character:${escapeHtml(c.id)}">仅「${escapeHtml(c.name)}」生效</option>`).join("");
+        if (prev) scopeCharSelect.value = prev;
+        renderList();
+      } catch (_e) {
+        listWrapEl.innerHTML = `<div class="empty-state">无法连接本地后台，请确认哈基米已启动。</div>`;
+      }
+    }
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.getAttribute("data-filter") || "all";
+        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderList();
+      });
+    });
+    btnAdd.addEventListener("click", () => openEditor(null));
+    btnCancel.addEventListener("click", closeEditor);
+    scopeGlobalBtn.addEventListener("click", () => { formScope = "global"; syncFormUi(); });
+    scopeCharSelect.addEventListener("change", () => { formScope = scopeCharSelect.value || "global"; syncFormUi(); });
+    wrapEnabled.addEventListener("click", () => { formEnabled = !formEnabled; syncFormUi(); });
+    btnSave.addEventListener("click", async () => {
+      const content = fContent.value.trim();
+      const title = fTitle.value.trim();
+      if (!content) {
+        showToast("请先写下任务内容");
+        fContent.focus();
+        return;
+      }
+      try {
+        const url = editingId ? `${BACKEND_HTTP}/api/task-notes/${encodeURIComponent(editingId)}` : `${BACKEND_HTTP}/api/task-notes`;
+        const method = editingId ? "PATCH" : "POST";
+        const r = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, content, scope: formScope, enabled: formEnabled }),
+        });
+        const d = await r.json();
+        if (d.ok) {
+          closeEditor();
+          await loadAll();
+          showToast(editingId ? "已保存修改" : (formEnabled ? "常驻任务已开启" : "已存为暂停状态"));
+        } else {
+          showToast(d.error || "保存失败");
+        }
+      } catch (_e) { showToast("保存失败，请检查后台连接"); }
+    });
+
+    btnPin.addEventListener("click", () => {
+      isPinned = !isPinned;
+      syncPinUi();
+      if (window.hajimiAPI && window.hajimiAPI.setTasksPinned) window.hajimiAPI.setTasksPinned(isPinned);
+    });
+    btnClose.addEventListener("click", () => {
+      if (window.hajimiAPI && window.hajimiAPI.closeTasksWindow) window.hajimiAPI.closeTasksWindow();
+    });
+    if (window.hajimiAPI && window.hajimiAPI.onTasksState) {
+      window.hajimiAPI.onTasksState((st) => {
+        if (typeof st.pinned === "boolean") { isPinned = st.pinned; syncPinUi(); }
+        if (st.visible) loadAll();
+      });
+    }
+    if (window.hajimiAPI && window.hajimiAPI.onSettingsUpdated && window.applyHajimiFont) {
+      window.hajimiAPI.onSettingsUpdated((p) => window.applyHajimiFont(p));
+    }
+    syncPinUi();
+    loadAll();
+  </script>
+</body>
+</html>
