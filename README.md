@@ -1,5 +1,36 @@
 # HajimiPet（哈基米桌宠）
 
+**把你的 AI 智能体请到桌面上：会说话、会发语音条、会自拍的 Live2D 桌宠。**
+
+Local Live2D AI desktop pet for AGY / MCP agents — voice notes, persona system, local TTS & image generation.
+
+![桌面实机效果](docs/images/01-desktop-overview.png)
+
+哈基米不是只会原地乱跳的电子挂件。她蹲在你桌面右下角，背后连着你的 AI 智能体（原生适配 AGY）、本地 Live2D 引擎、本地开源语音合成和本地 ComfyUI 生图——陪你干活、摸鱼、发微信风语音条、在聊天窗里直接出图。
+
+- **Live2D 桌面形象**：口型、表情、物理、道具都调好了；换模型丢给 AI 用 MCP 自己调
+- **微信风语音条**：本地免费 TTS（VoiceStudio + Breeze-TTS-2），点击播放、转文字、嘴巴跟着动
+- **四层人格系统**：主 Agent + 项目 `AGENTS.md` + 双层 Rules + 双层 Skills，右键桌宠就能切换角色
+- **本地生图 / 自拍**：聊天时后台静默生图，直接在聊天窗渲染
+- **双模式聊天**：手机风聊天窗 + 桌面悬浮气泡，自带软键盘
+
+> **适合谁**：用 AGY 或其他 MCP 智能体、想给自己的 AI 一个“身体”的人。不会写代码也没关系——这个项目就是拿 AI 搓的，把仓库丢给你的 AI，许愿就行。
+
+快速开始见下方「四步复现同款桌宠」；外部模型与工具链接都在「仙人指路」一节。
+
+<details>
+<summary><b>English summary</b></summary>
+
+HajimiPet gives your AI agent a body on your desktop: a Live2D pet (native AGY support, MCP-friendly) with WeChat-style voice notes powered by local free TTS, a four-layer persona system (main agent + project `AGENTS.md` + rules + skills), local image generation / selfies rendered right in the chat window, and dual chat modes (phone-style window + desktop bubble).
+
+Made for people who use AGY or other MCP agents and want their AI to live on the desktop, not just in a terminal. No coding required — this project was built by AI; hand the repo to your own AI and make a wish.
+
+</details>
+
+---
+
+## 作者的话
+
 > [!IMPORTANT]
 > **[主人的原话]**
 >
