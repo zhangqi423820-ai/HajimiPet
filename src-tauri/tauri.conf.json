@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HajimiPet-Tauri",
+  "version": "0.1.0",
+  "identifier": "local.agy.hajimipet.tauri.stage1",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "哈基米桌宠 (Tauri验证版)",
+        "url": "frontend/src/index.html",
+        "width": 480,
+        "height": 642,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
+      },
+      {
+        "label": "dock",
+        "title": "哈基米快捷栏 (Tauri验证版)",
+        "url": "frontend/src/dock.html",
+        "width": 190,
+        "height": 180,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focusable": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' tauri: http://tauri.localhost https://tauri.localhost http://127.0.0.1:8765 ws://127.0.0.1:8765 data: blob: 'unsafe-inline' 'unsafe-eval'; img-src 'self' http://127.0.0.1:8765 data: blob:; font-src 'self' data: http://127.0.0.1:8765; connect-src 'self' http://127.0.0.1:8765 ws://127.0.0.1:8765; media-src 'self' http://127.0.0.1:8765 data: blob:; style-src 'self' 'unsafe-inline';"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}

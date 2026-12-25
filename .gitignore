@@ -1,0 +1,24 @@
+# Rust / Tauri build artifacts (~1.5 GB)
+src-tauri/target/
+src-tauri/gen/
+
+# Local runtime state, user prefs, prompts, logs
+data/
+logs/
+*.log
+*.log.*
+*.bak
+*.tmp
+.env
+.env.*
+
+# Private / sensitive files (never commit)
+*user_prefs*.json
+*ayu*.json
+*companion_memory*
+*workspace_memory*
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.swp

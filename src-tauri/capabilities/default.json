@@ -1,0 +1,36 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Stage 2 permissions for all 16 HajimiPet-Tauri windows",
+  "windows": [
+    "main",
+    "dock",
+    "bg-tasks",
+    "bubble",
+    "chat",
+    "soft-keyboard",
+    "menu",
+    "screenshot",
+    "image-viewer",
+    "input-settings",
+    "studio",
+    "memory",
+    "monitor",
+    "prompts",
+    "tasks",
+    "journal"
+  ],
+  "permissions": [
+    "core:default",
+    "core:event:default",
+    "core:window:default",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-close",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-set-ignore-cursor-events"
+  ]
+}
